@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analizator wideo — Topaz 7.1.6 (.json) + LUT (.cube)</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fbf4e8;color:#3a2a1a;font:19px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+.top{padding:18px 24px 16px;background:#f6e7cf;border-bottom:4px solid #c2562b}
+.top-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;color:#8a3412;background:#fff;border:2px solid #c2562b;border-radius:12px;padding:8px 14px;font-size:17px}
+.back:hover{background:#ffe9c4}
+h1{margin:8px 0 4px;font-size:30px;color:#8a3412}
+.lead{margin:0;font-size:18px;max-width:1100px;color:#4b3722}
+main{max-width:1280px;margin:0 auto;padding:20px 20px 48px}
+.panel{background:#fffdf8;border:2px solid #e3cfa8;border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(90,55,20,.05)}
+.panel h2{margin:0 0 12px;font-size:24px;color:#8a3412}
+.drop{border:3px dashed #c2562b;border-radius:14px;background:#fff8eb;padding:26px 18px;text-align:center;cursor:pointer;transition:.15s}
+.drop.over{background:#ffe9c4;border-color:#8a3412}
+.drop strong{display:block;font-size:22px;color:#8a3412;margin-bottom:6px}
+.drop small{display:block;color:#6c5238;font-size:16px}
+.btn{font:inherit;font-weight:600;font-size:18px;min-height:48px;padding:10px 20px;border-radius:12px;border:2px solid #c2562b;background:#c2562b;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover:not(:disabled){background:#a3441f;border-color:#a3441f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#fff;color:#8a3412}
+.btn.sec:hover:not(:disabled){background:#ffe9c4}
+.btn.big{font-size:20px;padding:12px 24px;min-height:54px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.field label{display:block;font-weight:600;font-size:16px;color:#6c4520;margin-bottom:4px}
+.field input,.field select{width:100%;font:inherit;font-size:18px;padding:9px 12px;border:2px solid #d4bc94;border-radius:10px;background:#fff;color:#3a2a1a}
+.field small{display:block;font-size:14px;color:#7a5a3a;margin-top:3px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:center}
+.progwrap{margin-top:14px;display:none}
+.progwrap.on{display:block}
+.progbar{height:22px;background:#f0dfc4;border-radius:11px;overflow:hidden;border:2px solid #d4bc94}
+.progfill{height:100%;width:0%;background:linear-gradient(90deg,#c2562b,#e88d2a);transition:width .15s}
+.progtxt{margin-top:6px;font-size:16px;color:#6c4520;font-weight:600}
+.fileinfo{margin-top:12px;padding:10px 14px;background:#f6e7cf;border-radius:10px;font-size:17px;display:none}
+.fileinfo.on{display:block}
+.warnbox{margin-top:12px;padding:10px 14px;background:#fff3cd;border:2px solid #e0a800;border-radius:10px;font-size:16px;color:#5c4200;display:none}
+.warnbox.on{display:block}
+.diag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px}
+.metric{background:#fff;border:2px solid #e3cfa8;border-radius:12px;padding:12px 14px}
+.metric .m-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.metric .m-name{font-weight:700;font-size:17px;color:#5c3818}
+.badge{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.b-ok{background:#e3f5e6;color:#1d6b2d;border:1px solid #9ad3a5}
+.b-mid{background:#fff3d6;color:#8a5600;border:1px solid #e8c26b}
+.b-hi{background:#fde6e2;color:#9e2314;border:1px solid #e89b90}
+.metric .m-val{font-size:16px;color:#3a2a1a}
+.metric .m-note{font-size:14px;color:#7a5a3a;margin-top:3px}
+.compare-wrap{position:relative;width:100%;max-width:860px;margin:0 auto;background:#1a1510;border-radius:12px;overflow:hidden;border:3px solid #c2562b;user-select:none}
+.compare-wrap canvas{display:block;width:100%;height:auto}
+.cmp-label{position:absolute;top:12px;padding:5px 12px;border-radius:8px;background:rgba(26,21,16,.78);color:#fff;font-size:15px;font-weight:700;pointer-events:none}
+.cmp-l{left:12px}
+.cmp-r{right:12px}
+.slider-row{max-width:860px;margin:12px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+.slider-row input[type=range]{flex:1;min-width:200px;accent-color:#c2562b;height:28px}
+.summary-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:14px}
+.sumbox{background:#fff8eb;border:2px solid #e3cfa8;border-radius:12px;padding:14px 16px}
+.sumbox h3{margin:0 0 8px;font-size:20px;color:#8a3412}
+.sumbox ul{margin:0;padding-left:20px;font-size:17px}
+.sumbox li{margin:4px 0}
+.inst{background:#f6e7cf;border-left:5px solid #c2562b;border-radius:10px;padding:14px 16px;margin-top:16px;font-size:17px}
+.inst code{background:#fff;padding:2px 6px;border-radius:6px;font-family:Consolas,monospace;font-size:15px;color:#7a2608;word-break:break-all}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;color:#8a3412;font-size:17px}
+pre{background:#231b14;color:#f6e7cf;padding:14px;border-radius:10px;overflow:auto;max-height:360px;font-size:14px;line-height:1.4}
+.hidden{display:none}
+footer{text-align:center;color:#7a5a3a;font-size:15px;padding:14px 20px 28px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <a class="back" href="index.html">← Powrot do poradnika Premiere i Topaz</a>
+    <span style="font-size:15px;color:#7a5a3a;font-weight:600">Topaz Video AI 7.1.6 + Adobe Premiere Pro (.cube 33×33×33)</span>
+  </div>
+  <h1>Analizator wideo → .json (Topaz 7.1.6) i .cube (LUT)</h1>
+  <p class="lead">Wczytaj plik wideo ze swojego komputera. Program przeanalizuje maksymalnie 2 minuty materialu (cala analiza odbywa sie lokalnie w przegladarce — film nigdzie nie jest wysylany) i wygeneruje dwa gotowe pliki: preset <b>.json</b> do Topaz Video AI 7.1.6 oraz plik kolorow <b>.cube</b> do Premiere Pro / Lumetri.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1. Wczytaj film i wybierz fragment (max 2 min)</h2>
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Wybierz plik wideo">
+      <strong>Kliknij tutaj albo przeciagnij plik wideo</strong>
+      <small>Obslugiwane w przegladarce: MP4, MOV, WebM, M4V (kodeki H.264 / VP9 / AV1). Dla starych plikow AVI / MPG / VOB najpierw zapisz szybka kopie MP4.</small>
+    </div>
+    <input id="fileInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" class="hidden">
+
+    <div id="fileInfo" class="fileinfo"></div>
+    <div id="warnBox" class="warnbox"></div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="presetName">Nazwa presetu i plikow</label>
+        <input id="presetName" type="text" value="Moj_film_PAL" maxlength="60">
+        <small>Bez polskich znakow i spacji — Topaz 7.1.6 najlepiej lubi proste nazwy.</small>
+      </div>
+      <div class="field">
+        <label for="startSec">Poczatek analizy (sekundy)</label>
+        <input id="startSec" type="number" min="0" step="1" value="0">
+        <small>Mozesz ominac czolowke, np. wpisac 10 s.</small>
+      </div>
+      <div class="field">
+        <label for="winSec">Dlugosc analizy (max 120 s)</label>
+        <input id="winSec" type="number" min="5" max="120" step="5" value="120">
+        <small>Limit analizy to 2 minuty (120 s), zeby bylo szybko.</small>
+      </div>
+      <div class="field">
+        <label for="profileSel">Styl poprawy (Topaz + LUT)</label>
+        <select id="profileSel">
+          <option value="natural" selected>Naturalny PAL (zalecany — zero halo)</option>
+          <option value="gentle">Bardzo delikatny (minimum ingerencji)</option>
+          <option value="dark">Ciemne sceny / mocniejsze odszumianie (Nyx)</option>
+        </select>
+        <small>Wyostrzanie (Sharpen) jest zawsze na 0, zeby nie bylo bialych obwodek.</small>
+      </div>
+      <div class="field">
+        <label for="resSel">Rozdzielczosc wyjsciowa w Topaz</label>
+        <select id="resSel">
+          <option value="auto" selected>Automatycznie (jak oryginal / PAL)</option>
+          <option value="orig">Bez zmian (jak oryginal)</option>
+          <option value="pal">PAL 720×576</option>
+          <option value="hd43">HD 960×720 (4:3)</option>
+          <option value="fhd43">Full HD 1440×1080 (4:3)</option>
+          <option value="fhd169">Full HD 1920×1080 (16:9)</option>
+        </select>
+        <small>Topaz zachowuje Twoje ustawienia eksportu H.264.</small>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="analyzeBtn" class="btn big" type="button" disabled>Analizuj wideo (max 2 min)</button>
+      <button id="demoStopBtn" class="btn sec hidden" type="button">Przerwij</button>
+    </div>
+
+    <div id="progWrap" class="progwrap">
+      <div class="progbar"><div id="progFill" class="progfill"></div></div>
+      <div id="progTxt" class="progtxt">Przygotowanie...</div>
+    </div>
+  </section>
+
+  <section id="resultsSection" class="panel hidden">
+    <h2>2. Wynik analizy i gotowe pliki do pobrania</h2>
+    <div class="actions" style="margin-top:4px;margin-bottom:16px">
+      <button id="dlBothBtn" class="btn big" type="button">⬇ Pobierz oba pliki (.json + .cube)</button>
+      <button id="dlJsonBtn" class="btn sec" type="button">⬇ Pobierz preset Topaz (.json)</button>
+      <button id="dlCubeBtn" class="btn sec" type="button">⬇ Pobierz LUT (.cube)</button>
+    </div>
+
+    <div id="diagGrid" class="diag-grid"></div>
+
+    <div class="summary-cols">
+      <div class="sumbox">
+        <h3>Co wpisano do presetu Topaz 7.1.6 (.json)</h3>
+        <ul id="topazSummary"></ul>
+      </div>
+      <div class="sumbox">
+        <h3>Co wpisano do pliku kolorow (.cube 33×33×33)</h3>
+        <ul id="lutSummary"></ul>
+      </div>
+    </div>
+
+    <div class="inst">
+      <b>Gdzie wrzucic wygenerowane pliki (Windows):</b><br>
+      1. <b>Topaz Video AI 7.1.6 (.json):</b> zamknij Topaza, wklej w pasek adresu Eksploratora Windows <code>C:ProgramDataTopaz Labs LLCTopaz Video AIpresets</code> i skopiuj tam plik <code>.json</code> (albo w Topazie: <i>File → Import Preset</i>). Eksport zostaw na <b>H.264 MP4</b>.<br>
+      2. <b>Premiere Pro (.cube):</b> w panelu <i>Lumetri Color → Kreatywne (Creative) → Wyglad (Look) → Przegladaj...</i> wskaż plik <code>.cube</code> (albo skopiuj na stale do <code>C:Program FilesAdobeCommonLUTsCreative</code>). Gdy efekt jest za mocny, zmniejsz suwak <i>Intensywnosc</i> np. na 70%.<br>
+      3. <b>Kolejnosc pracy:</b> najpierw przepusc film przez Topaza (obraz/stabilizacja), a dopiero potem naloz <code>.cube</code> w Premiere Pro.
+    </div>
+
+    <details>
+      <summary>Podglad wygenerowanego pliku .json (Topaz 7.1.6)</summary>
+      <pre id="jsonPreview"></pre>
+    </details>
+  </section>
+
+  <section id="previewSection" class="panel hidden">
+    <h2>3. Podglad kolorow: Przed / Po (z LUT .cube)</h2>
+    <p style="margin:0 0 12px;font-size:17px;color:#5c4228">Przesun suwak, zeby porownac oryginalna klatke z filmu (po lewej) z efektem wygenerowanego pliku <b>.cube</b> (po prawej).</p>
+    <div class="compare-wrap" id="compareWrap">
+      <canvas id="cmpCanvas"></canvas>
+      <span class="cmp-label cmp-l">PRZED (oryginal)</span>
+      <span class="cmp-label cmp-r">PO (LUT .cube)</span>
+    </div>
+    <div class="slider-row">
+      <label for="splitSlider" style="font-weight:600">Podzial Przed / Po:</label>
+      <input id="splitSlider" type="range" min="0" max="100" value="50">
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="prevFrameBtn" class="btn sec" type="button" style="min-height:40px;padding:6px 12px;font-size:16px">◀ Poprzednia klatka</button>
+        <span id="frameIdxTxt" style="font-size:16px;font-weight:600;min-width:110px;text-align:center">1 / 1</span>
+        <button id="nextFrameBtn" class="btn sec" type="button" style="min-height:40px;padding:6px 12px;font-size:16px">Nastepna klatka ▶</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Analizator wideo dla Topaz Video AI 7.1.6 — dziala w 100% lokalnie w przegladarce, bez wysylania filmow do sieci.</footer>
+
+<video id="vid" muted playsinline preload="metadata" class="hidden"></video>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const drop = $('drop'), fileInput = $('fileInput'), vid = $('vid');
+  const fileInfo = $('fileInfo'), warnBox = $('warnBox');
+  const presetNameEl = $('presetName'), startSecEl = $('startSec'), winSecEl = $('winSec');
+  const profileSel = $('profileSel'), resSel = $('resSel');
+  const analyzeBtn = $('analyzeBtn'), stopBtn = $('demoStopBtn');
+  const progWrap = $('progWrap'), progFill = $('progFill'), progTxt = $('progTxt');
+  const resultsSection = $('resultsSection'), previewSection = $('previewSection');
+  const diagGrid = $('diagGrid'), topazSummary = $('topazSummary'), lutSummary = $('lutSummary'), jsonPreview = $('jsonPreview');
+  const cmpCanvas = $('cmpCanvas'), splitSlider = $('splitSlider'), frameIdxTxt = $('frameIdxTxt');
+
+  let currentFile = null, currentUrl = null, abortFlag = false;
+  let lastAnalysis = null, lastJsonText = '', lastCubeText = '', lastBaseName = 'Moj_film';
+  let previewFrames = [], previewIdx = 0;
+
+  function sanitizeName(name) {
+    const map = {'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z','Ą':'A','Ć':'C','Ę':'E','Ł':'L','Ń':'N','Ó':'O','Ś':'S','Ź':'Z','Ż':'Z'};
+    return name.replace(/\.[^.]+$/, '')
+      .replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, c => map[c] || '')
+      .replace(/[^A-Za-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 48) || 'Moj_film';
+  }
+
+  function showWarn(msg) {
+    if (!msg) { warnBox.classList.remove('on'); warnBox.textContent = ''; return; }
+    warnBox.textContent = msg;
+    warnBox.classList.add('on');
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    showWarn('');
+    if (currentUrl) URL.revokeObjectURL(currentUrl);
+    currentFile = file;
+    currentUrl = URL.createObjectURL(file);
+    presetNameEl.value = sanitizeName(file.name);
+    analyzeBtn.disabled = true;
+    fileInfo.textContent = 'Wczytywanie metadanych pliku: ' + file.name + '...';
+    fileInfo.classList.add('on');
+
+    vid.onerror = () => {
+      fileInfo.classList.remove('on');
+      showWarn('Przegladarka nie potrafi otworzyc tego formatu pliku (' + file.name + '). Jesli to stare AVI, MPG lub VOB, zapisz krotka kopie MP4 (H.264) i wczytaj ponownie.');
+      analyzeBtn.disabled = true;
+    };
+    vid.onloadedmetadata = () => {
+      const dur = vid.duration || 0;
+      const w = vid.videoWidth || 0, h = vid.videoHeight || 0;
+      if (!w || !h || !isFinite(dur) || dur <= 0) {
+        showWarn('Nie udalo sie odczytac obrazu z pliku. Sprawdz czy plik ma sciezke wideo w formacie MP4/MOV/WebM.');
+        analyzeBtn.disabled = true;
+        return;
+      }
+      const mm = Math.floor(dur / 60), ss = Math.round(dur % 60);
+      fileInfo.innerHTML = '<b>Plik:</b> ' + escapeHtml(file.name) +
+        ' &nbsp;|&nbsp; <b>Rozdzielczosc:</b> ' + w + '×' + h +
+        ' &nbsp;|&nbsp; <b>Dlugosc:</b> ' + mm + ' min ' + String(ss).padStart(2,'0') + ' s' +
+        (dur > 120 ? ' <i>(analiza obejmie wybrane max 2 min)</i>' : '');
+      startSecEl.value = 0;
+      startSecEl.max = Math.max(0, Math.floor(dur - 2));
+      winSecEl.value = Math.min(120, Math.max(5, Math.floor(dur)));
+      analyzeBtn.disabled = false;
+    };
+    vid.src = currentUrl;
+    vid.load();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  drop.addEventListener('click', () => fileInput.click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+  function seekTo(video, timeSec) {
+    return new Promise((resolve, reject) => {
+      const target = Math.max(0, Math.min(timeSec, Math.max(0, video.duration - 0.05)));
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; cleanup(); resolve(); } }, 2500);
+      function cleanup() {
+        video.removeEventListener('seeked', onSeeked);
+        video.removeEventListener('error', onErr);
+        clearTimeout(timer);
+      }
+      function onSeeked() { if (!done) { done = true; cleanup(); resolve(); } }
+      function onErr() { if (!done) { done = true; cleanup(); reject(new Error('Blad przewijania klatki')); } }
+      video.addEventListener('seeked', onSeeked);
+      video.addEventListener('error', onErr);
+      if (Math.abs(video.currentTime - target) < 0.01 && video.readyState >= 2) {
+        done = true; cleanup(); resolve();
+      } else {
+        video.currentTime = target;
+      }
+    });
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function median(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((a,b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : 0.5 * (s[m-1] + s[m]);
+  }
+
+  // Analyze one sampled frame on working canvas (w x h) + optional native-height strip for interlacing
+  function analyzeFrameData(imgData, w, h, combData, cw, ch) {
+    const d = imgData.data;
+    const n = w * h;
+    const Y = new Float32Array(n);
+    const hist = new Uint32Array(256);
+
+    let sumR = 0, sumG = 0, sumB = 0, midCnt = 0;
+    let neuR = 0, neuG = 0, neuB = 0, neuCnt = 0;
+    let satSum = 0, satHiCnt = 0;
+
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const r = d[p] / 255, g = d[p+1] / 255, b = d[p+2] / 255;
+      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      Y[i] = y;
+      hist[Math.min(255, Math.max(0, (y * 255) | 0))]++;
+
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), delta = mx - mn;
+      const sat = mx > 0.02 ? delta / mx : 0;
+      satSum += sat;
+      if (sat > 0.55) satHiCnt++;
+
+      if (y >= 0.16 && y <= 0.84) {
+        sumR += r; sumG += g; sumB += b; midCnt++;
+        if (sat < 0.22) { neuR += r; neuG += g; neuB += b; neuCnt++; }
+      }
+    }
+
+    function pct(q) {
+      const target = n * q;
+      let acc = 0;
+      for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= target) return i / 255; }
+      return 1;
+    }
+
+    // Noise (MAD of Laplacian on flat patches) + Sharpness (Laplacian variance on textured areas) + Halo risk (high-contrast edges)
+    const flatLaps = [];
+    let lapSum2 = 0, lapCnt = 0;
+    let strongEdgeCnt = 0, haloOvershootCnt = 0;
+    for (let y = 2; y < h - 2; y += 2) {
+      const row = y * w;
+      for (let x = 2; x < w - 2; x += 2) {
+        const idx = row + x;
+        const c = Y[idx];
+        const l = Y[idx - 1], r = Y[idx + 1], u = Y[idx - w], dn = Y[idx + w];
+        const gx = Math.abs(r - l), gy = Math.abs(dn - u);
+        const grad = gx + gy;
+        const lap = Math.abs(4 * c - l - r - u - dn);
+        if (grad < 0.05) {
+          flatLaps.push(lap);
+        } else {
+          lapSum2 += lap * lap;
+          lapCnt++;
+        }
+        if (grad > 0.35) {
+          strongEdgeCnt++;
+          // Check overshoot / bright fringe next to strong edge
+          const l2 = Y[idx - 2], r2 = Y[idx + 2];
+          if ((c > r && c > l && (c - r2 > 0.15 || c - l2 > 0.15)) || (r > 0.85 && l < 0.35) || (l > 0.85 && r < 0.35)) {
+            haloOvershootCnt++;
+          }
+        }
+      }
+    }
+    const noiseRaw = flatLaps.length > 20 ? median(flatLaps) : 0.01;
+    const noiseScore = clamp((noiseRaw - 0.004) * 1800, 0, 100);
+    const sharpRms = lapCnt > 20 ? Math.sqrt(lapSum2 / lapCnt) : 0.02;
+    const sharpScore = clamp(sharpRms * 480, 0, 100);
+    const totalSamples = ((h - 4) / 2) * ((w - 4) / 2);
+    const haloScore = clamp(((haloOvershootCnt / Math.max(1, totalSamples)) * 900) + ((strongEdgeCnt / Math.max(1, totalSamples)) * 120), 0, 100);
+
+    // 8x8 blockiness estimate (boundary gradient vs interior gradient)
+    let bndSum = 0, bndCnt = 0, intSum = 0, intCnt = 0;
+    for (let y = 1; y < h - 1; y += 2) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const diff = Math.abs(Y[row + x] - Y[row + x - 1]);
+        if (x % 8 === 0) { bndSum += diff; bndCnt++; }
+        else { intSum += diff; intCnt++; }
+      }
+    }
+    const bndRatio = (bndSum / Math.max(1, bndCnt)) / Math.max(0.002, (intSum / Math.max(1, intCnt)));
+    const blockScore = clamp((bndRatio - 1.02) * 260, 0, 100);
+
+    // Interlacing / combing detection on native-height strip
+    let combNum = 0, combDen = 0;
+    if (combData && ch >= 64) {
+      const cd = combData.data;
+      const getY = (x, y) => {
+        const p = (y * cw + x) * 4;
+        return 0.2126 * cd[p] + 0.7152 * cd[p+1] + 0.0722 * cd[p+2];
+      };
+      for (let y = 2; y < ch - 2; y++) {
+        for (let x = 0; x < cw; x += 2) {
+          const y0 = getY(x, y);
+          const ym1 = getY(x, y - 1), yp1 = getY(x, y + 1);
+          const ym2 = getY(x, y - 2), yp2 = getY(x, y + 2);
+          const d1 = y0 - 0.5 * (ym1 + yp1);
+          const d2 = y0 - 0.5 * (ym2 + yp2);
+          const vgrad = Math.abs(yp2 - ym2);
+          if (Math.abs(d1) > 10 && vgrad < 25) {
+            combNum += d1 * d1;
+            combDen += d2 * d2 + 16;
+          }
+        }
+      }
+    }
+    const combRatio = combDen > 5000 ? (combNum / combDen) : 0;
+    const combScore = clamp((combRatio - 1.15) * 65, 0, 100);
+
+    // Row & column luma projections for fast motion/shake correlation
+    const rowProj = new Float32Array(h);
+    const colProj = new Float32Array(w);
+    for (let y = 0; y < h; y++) {
+      let s = 0, row = y * w;
+      for (let x = 0; x < w; x++) { const v = Y[row + x]; s += v; colProj[x] += v; }
+      rowProj[y] = s / w;
+    }
+    for (let x = 0; x < w; x++) colProj[x] /= h;
+
+    const useNeu = neuCnt > n * 0.08;
+    const avgR = useNeu ? (neuR / neuCnt) : (midCnt ? sumR / midCnt : 0.5);
+    const avgG = useNeu ? (neuG / neuCnt) : (midCnt ? sumG / midCnt : 0.5);
+    const avgB = useNeu ? (neuB / neuCnt) : (midCnt ? sumB / midCnt : 0.5);
+
+    return {
+      p2: pct(0.02), p10: pct(0.10), p50: pct(0.50), p90: pct(0.90), p98: pct(0.98),
+      meanSat: satSum / n, hiSatFrac: satHiCnt / n,
+      avgR, avgG, avgB,
+      noiseScore, sharpScore, blockScore, haloScore, combScore,
+      rowProj, colProj
+    };
+  }
+
+  function estimateShift(a, b, maxShift) {
+    let bestD = 0, bestErr = Infinity;
+    const n = a.length;
+    for (let d = -maxShift; d <= maxShift; d++) {
+      let err = 0, cnt = 0;
+      const start = Math.max(0, -d), end = Math.min(n, n - d);
+      for (let i = start; i < end; i++) {
+        const diff = a[i] - b[i + d];
+        err += diff * diff;
+        cnt++;
+      }
+      err /= Math.max(1, cnt);
+      if (err < bestErr) { bestErr = err; bestD = d; }
+    }
+    // Reject scene cuts (huge residual error)
+    return bestErr > 0.018 ? null : Math.abs(bestD);
+  }
+
+  // Color transform used for BOTH .cube generation and live Przed/Po preview
+  function computeLutParams(stats, style) {
+    const strength = style === 'gentle' ? 0.65 : (style === 'dark' ? 0.9 : 1.0);
+
+    // 1. White balance / color cast (very conservative)
+    const meanRGB = (stats.avgR + stats.avgG + stats.avgB) / 3 || 0.5;
+    let rGain = 1 + clamp((meanRGB / Math.max(0.08, stats.avgR) - 1) * 0.55 * strength, -0.09, 0.09);
+    let gGain = 1 + clamp((meanRGB / Math.max(0.08, stats.avgG) - 1) * 0.55 * strength, -0.09, 0.09);
+    let bGain = 1 + clamp((meanRGB / Math.max(0.08, stats.avgB) - 1) * 0.55 * strength, -0.09, 0.09);
+    const avgGains = (rGain + gGain + bGain) / 3;
+    rGain /= avgGains; gGain /= avgGains; bGain /= avgGains;
+
+    // 2. Black & white point normalization (pull milky VHS blacks slightly, never clip)
+    const blackPull = stats.p2 > 0.035 ? clamp((stats.p2 - 0.025) * 0.65 * strength, 0, 0.08) : 0;
+    const whitePush = stats.p98 < 0.92 ? clamp((0.95 - stats.p98) * 0.45 * strength, 0, 0.08) : 0;
+
+    // 3. Moderate shadow lift ONLY for dark scenes (never brighten evening into midday!)
+    const isDark = stats.p50 < 0.30;
+    const shadowLift = isDark ? clamp((0.32 - stats.p50) * 0.45 * strength, 0, 0.09) : 0;
+
+    // 4. Gentle S-curve contrast (stronger if washed-out, softer if already high contrast)
+    const dynRange = stats.p90 - stats.p10;
+    let contrast = 0.07 * strength;
+    if (dynRange < 0.45) contrast = 0.14 * strength;
+    else if (dynRange > 0.72) contrast = 0.02 * strength;
+
+    // 5. Saturation / vibrance (protect skin tones)
+    let satBoost = 1.0;
+    if (stats.meanSat < 0.24) satBoost = 1 + clamp((0.26 - stats.meanSat) * 1.15 * strength, 0.04, 0.20);
+    else if (stats.meanSat < 0.34) satBoost = 1 + 0.07 * strength;
+    else if (stats.meanSat > 0.56) satBoost = 1 - clamp((stats.meanSat - 0.54) * 0.45 * strength, 0.03, 0.12);
+
+    return { rGain, gGain, bGain, blackPull, whitePush, shadowLift, contrast, satBoost };
+  }
+
+  function applyLutColor(r, g, b, p) {
+    // Black/white stretch
+    const span = Math.max(0.5, 1 - p.blackPull - p.whitePush);
+    r = clamp((r - p.blackPull) / span, 0, 1);
+    g = clamp((g - p.blackPull) / span, 0, 1);
+    b = clamp((b - p.blackPull) / span, 0, 1);
+
+    // Midtone-weighted white balance
+    const y0 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const wbW = Math.sin(Math.PI * clamp(y0, 0, 1)); // 0 at pure black/white, 1 at midtone
+    r = clamp(r * (1 + (p.rGain - 1) * wbW), 0, 1);
+    g = clamp(g * (1 + (p.gGain - 1) * wbW), 0, 1);
+    b = clamp(b * (1 + (p.bGain - 1) * wbW), 0, 1);
+
+    // Moderate shadow lift (toe only — preserves night/evening mood)
+    if (p.shadowLift > 0) {
+      const lift = (v) => clamp(v + p.shadowLift * v * Math.pow(1 - v, 2.2) * 3.2, 0, 1);
+      r = lift(r); g = lift(g); b = lift(b);
+    }
+
+    // Gentle S-curve contrast
+    if (p.contrast > 0) {
+      const scurve = (v) => clamp(v - p.contrast * Math.sin(2 * Math.PI * v) / (2 * Math.PI), 0, 1);
+      r = scurve(r); g = scurve(g); b = scurve(b);
+    }
+
+    // Skin-aware vibrance / saturation
+    if (Math.abs(p.satBoost - 1) > 0.005) {
+      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx > 0.001 ? (mx - mn) / mx : 0;
+      // Protect warm skin-tone region (R > G > B)
+      const isSkin = (r > g && g > b && (r - b) > 0.05 && (r - g) < 0.35) ? 0.55 : 1.0;
+      // Vibrance rolls off on already-saturated colors
+      const vibFactor = p.satBoost > 1 ? (1 + (p.satBoost - 1) * (1 - 0.65 * sat) * isSkin) : p.satBoost;
+      r = clamp(y + (r - y) * vibFactor, 0, 1);
+      g = clamp(y + (g - y) * vibFactor, 0, 1);
+      b = clamp(y + (b - y) * vibFactor, 0, 1);
+    }
+
+    return [r, g, b];
+  }
+
+  function generateCubeText(title, lutParams) {
+    const N = 33;
+    const lines = [
+      'TITLE "' + title.replace(/"/g, '') + '"',
+      'LUT_3D_SIZE 33',
+      'DOMAIN_MIN 0.0 0.0 0.0',
+      'DOMAIN_MAX 1.0 1.0 1.0'
+    ];
+    // Standard Adobe .cube order: R fastest, then G, then B
+    for (let bi = 0; bi < N; bi++) {
+      const b = bi / (N - 1);
+      for (let gi = 0; gi < N; gi++) {
+        const g = gi / (N - 1);
+        for (let ri = 0; ri < N; ri++) {
+          const r = ri / (N - 1);
+          const [or, og, ob] = applyLutColor(r, g, b, lutParams);
+          lines.push(or.toFixed(6) + ' ' + og.toFixed(6) + ' ' + ob.toFixed(6));
+        }
+      }
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function buildTopazPreset(name, stats, style, resMode) {
+    const isInterlaced = stats.combScore >= 28;
+    const isDarkNoisy = (style === 'dark') || (!isInterlaced && stats.p50 < 0.28 && stats.noiseScore > 50);
+    const isGentle = style === 'gentle';
+
+    const model = isDarkNoisy ? 'nyx-3' : 'prob-4';
+    const videoType = isInterlaced ? 2 : 1;
+
+    let compress = 0, detail = 0, denoise = 0, dehalo = 0, deblur = 0, recover = 45;
+    if (model === 'nyx-3') {
+      denoise = Math.round(clamp(25 + stats.noiseScore * 0.35, 25, 50));
+      recover = isGentle ? 40 : 28;
+    } else {
+      const mult = isGentle ? 0.55 : 1.0;
+      compress = Math.round(clamp((8 + stats.blockScore * 0.28) * mult, 5, 32));
+      denoise = Math.round(clamp((5 + stats.noiseScore * 0.28) * mult, 5, 28));
+      detail = Math.round(clamp((stats.sharpScore < 35 ? 8 : 4) * mult, 0, 10));
+      dehalo = Math.round(clamp((10 + stats.haloScore * 0.20) * mult, 8, 25));
+      deblur = Math.round(clamp((stats.sharpScore < 30 ? 8 : 0) * mult, 0, 10));
+      recover = isGentle ? 55 : Math.round(clamp(50 - stats.noiseScore * 0.22 - (isInterlaced ? 10 : 0), 30, 55));
+    }
+
+    const needStab = stats.shakeScore >= 32;
+    const stabSmooth = Math.round(clamp(20 + (stats.shakeScore - 25) * 0.5, 20, 50));
+
+    // Output resolution settings matching Topaz 7.1.6 schema
+    let output = {
+      active: true,
+      outSizeMethod: 0,
+      cropToFit: false,
+      outputPAR: 0,
+      lockAspectRatio: true,
+      customResolutionPriority: 0,
+      outputFps: stats.fpsEst
+    };
+    let targetMode = resMode;
+    if (targetMode === 'auto') {
+      if (stats.height <= 480 && stats.width <= 640) targetMode = 'pal';
+      else targetMode = 'orig';
+    }
+    const resMap = {
+      pal: ['720', '576'],
+      hd43: ['960', '720'],
+      fhd43: ['1440', '1080'],
+      fhd169: ['1920', '1080']
+    };
+    if (resMap[targetMode]) {
+      output = {
+        active: true,
+        outSizeMethod: 9,
+        customResolutionPriority: 1,
+        width: resMap[targetMode][0],
+        height: resMap[targetMode][1],
+        lockAspectRatio: true,
+        cropToFit: targetMode === 'pal',
+        outputPAR: 0,
+        outputFps: stats.fpsEst
+      };
+    }
+
+    const addGrain = (model === 'nyx-3') || isGentle || (denoise >= 20);
+
+    const preset = {
+      name: name,
+      saveOutputSettings: false,
+      date: new Date().toString().replace(/\s*\(.*\)$/, ''),
+      veaiversion: '7.1.6',
+      editable: true,
+      enabled: true,
+      settings: {
+        stabilize: {
+          active: needStab,
+          smooth: needStab ? stabSmooth : 50,
+          method: 1,
+          rsc: false,
+          reduceMotion: needStab,
+          reduceMotionIteration: 2
+        },
+        motionblur: {
+          active: false,
+          modelName: 'thm-2'
+        },
+        slowmo: {
+          active: false,
+          model: 'chr-2',
+          factor: 1,
+          duplicate: true,
+          sceneSplitEnabled: false,
+          duplicateThreshold: 10
+        },
+        enhance: {
+          active: true,
+          model: model,
+          videoType: videoType,
+          auto: 2,
+          fieldOrder: 0,
+          compress: compress,
+          detail: detail,
+          sharpen: 0,
+          denoise: denoise,
+          dehalo: dehalo,
+          deblur: deblur,
+          addNoise: 0,
+          recoverOriginalDetailValue: recover,
+          focusFixLevel: 'Off',
+          isSecondEnhancement: false
+        },
+        hdr: {
+          active: false,
+          model: 'hyp-1',
+          videoType: 1,
+          auto: 0,
+          fieldOrder: 0,
+          exposure: 0,
+          saturation: 0,
+          sdrInflectionPoint: 0.7,
+          hdrOutputTRC: 0
+        },
+        grain: {
+          active: addGrain,
+          grain: 1,
+          grainSize: 1
+        },
+        output: output,
+        selectedFilterManager: {
+          SecondEnhancementEnabled: false,
+          SecondEnhancementIntermediateResolution: 3,
+          reimportAsSource: false
+        }
+      }
+    };
+
+    return { preset, meta: { isInterlaced, model, needStab, stabSmooth, targetMode, addGrain } };
+  }
+
+  function renderPreview() {
+    if (!previewFrames.length || !lastAnalysis) return;
+    const fr = previewFrames[previewIdx];
+    const w = fr.width, h = fr.height;
+    cmpCanvas.width = w; cmpCanvas.height = h;
+    const ctx = cmpCanvas.getContext('2d');
+
+    // Left: original, Right: with LUT
+    const splitX = Math.round(w * (Number(splitSlider.value) / 100));
+    const outImg = new ImageData(new Uint8ClampedArray(fr.data), w, h);
+    const od = outImg.data;
+    const p = lastAnalysis.lutParams;
+
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = splitX; x < w; x++) {
+        const idx = (row + x) * 4;
+        const [r, g, b] = applyLutColor(od[idx] / 255, od[idx+1] / 255, od[idx+2] / 255, p);
+        od[idx] = Math.round(r * 255);
+        od[idx+1] = Math.round(g * 255);
+        od[idx+2] = Math.round(b * 255);
+      }
+    }
+    ctx.putImageData(outImg, 0, 0);
+
+    // Split line
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(2, Math.round(w / 320));
+    ctx.beginPath();
+    ctx.moveTo(splitX, 0);
+    ctx.lineTo(splitX, h);
+    ctx.stroke();
+
+    frameIdxTxt.textContent = (previewIdx + 1) + ' / ' + previewFrames.length + ' (' + fr.timeLabel + ')';
+  }
+
+  splitSlider.addEventListener('input', renderPreview);
+  $('prevFrameBtn').addEventListener('click', () => {
+    if (!previewFrames.length) return;
+    previewIdx = (previewIdx - 1 + previewFrames.length) % previewFrames.length;
+    renderPreview();
+  });
+  $('nextFrameBtn').addEventListener('click', () => {
+    if (!previewFrames.length) return;
+    previewIdx = (previewIdx + 1) % previewFrames.length;
+    renderPreview();
+  });
+
+  function badgeHtml(level, text) {
+    const cls = level === 'ok' ? 'b-ok' : (level === 'mid' ? 'b-mid' : 'b-hi');
+    return '<span class="badge ' + cls + '">' + text + '</span>';
+  }
+
+  function renderResults(stats, topazObj, lutParams) {
+    const e = topazObj.preset.settings.enhance;
+    const st = topazObj.preset.settings.stabilize;
+    const out = topazObj.preset.settings.output;
+
+    const castDesc = (() => {
+      const m = (stats.avgR + stats.avgG + stats.avgB) / 3;
+      const dr = stats.avgR - m, dg = stats.avgG - m, db = stats.avgB - m;
+      const mx = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
+      if (mx < 0.025) return { lvl: 'ok', txt: 'Neutralny', note: 'Brak wyraznego zafarbu kolorow.' };
+      if (dg > 0.025) return { lvl: 'mid', txt: 'Lekko zielony', note: 'Typowy dla VHS — LUT lekko ociepli neutralne tony.' };
+      if (dr > 0.025 && dg > 0.01) return { lvl: 'mid', txt: 'Cieply / zolty', note: 'LUT delikatnie wyrowna balans bieli.' };
+      if (db > 0.025) return { lvl: 'mid', txt: 'Chlodny / niebieski', note: 'LUT lekko ociepli obraz bez przesady.' };
+      return { lvl: 'mid', txt: 'Lekki zafarb', note: 'Delikatna korekta kanalow R/G/B w LUT.' };
+    })();
+
+    const expDesc = stats.p50 < 0.28
+      ? { lvl: 'mid', txt: 'Ciemne / wieczor', note: 'Tylko umiarkowane podniesienie cieni — zachowany klimat.' }
+      : (stats.p2 > 0.05 ? { lvl: 'mid', txt: 'Mleczna czern', note: 'LUT delikatnie poglębi czern i doda kontrastu.' }
+        : (stats.p98 > 0.96 ? { lvl: 'mid', txt: 'Mocne swiatla', note: 'Korekta bez podbijania jasnych miejsc.' }
+          : { lvl: 'ok', txt: 'Dobra', note: 'Prawidlowa jasnosc i rozpietosc tonalna.' }));
+
+    const cards = [
+      {
+        name: 'Rozdzielczosc i czas',
+        badge: badgeHtml(stats.height >= 720 ? 'ok' : 'mid', stats.width + '×' + stats.height),
+        val: 'Przeanalizowano ' + stats.analyzedDur.toFixed(0) + ' s (' + stats.sampleCount + ' klatek)',
+        note: stats.height <= 576 ? 'Material SD / PAL.' : 'Material HD / wyzsza rozdzielczosc.'
+      },
+      {
+        name: 'Przeplot (grzebienie)',
+        badge: badgeHtml(topazObj.meta.isInterlaced ? 'hi' : 'ok', topazObj.meta.isInterlaced ? 'Wykryty' : 'Brak (Progressive)'),
+        val: 'Wskaznik przeplotu: ' + Math.round(stats.combScore) + ' / 100',
+        note: topazObj.meta.isInterlaced ? 'Ustawiono videoType: Interlaced (2) w Topaz.' : 'Film juz bez przeplotu — videoType: Progressive (1).'
+      },
+      {
+        name: 'Szum / ziarno',
+        badge: badgeHtml(stats.noiseScore < 25 ? 'ok' : (stats.noiseScore < 55 ? 'mid' : 'hi'), Math.round(stats.noiseScore) + ' / 100'),
+        val: stats.noiseScore < 25 ? 'Niski szum' : (stats.noiseScore < 55 ? 'Umiarkowany szum' : 'Wyrazny szum'),
+        note: 'Topaz Reduce Noise = ' + e.denoise + (topazObj.meta.addGrain ? ' + minimalne ziarno (1) przeciw woskowym twarzom.' : '.')
+      },
+      {
+        name: 'Ostrosc i kompresja',
+        badge: badgeHtml(stats.blockScore < 30 ? 'ok' : 'mid', 'Kostki ' + Math.round(stats.blockScore) + '/100'),
+        val: 'Ostrosc: ' + Math.round(stats.sharpScore) + '/100 | Kompresja: ' + e.compress,
+        note: 'Revert Compression = ' + e.compress + ', Deblur = ' + e.deblur + ', Detail = ' + e.detail + '.'
+      },
+      {
+        name: 'Ekspozycja i czern',
+        badge: badgeHtml(expDesc.lvl, expDesc.txt),
+        val: 'Mediana jasnosci: ' + Math.round(stats.p50 * 100) + '% | Czern p2: ' + Math.round(stats.p2 * 100) + '%',
+        note: expDesc.note
+      },
+      {
+        name: 'Kolory i zafarb',
+        badge: badgeHtml(castDesc.lvl, castDesc.txt),
+        val: 'Srednie nasycenie: ' + Math.round(stats.meanSat * 100) + '% → LUT ×' + lutParams.satBoost.toFixed(2),
+        note: castDesc.note
+      },
+      {
+        name: 'Drgania kamery',
+        badge: badgeHtml(stats.shakeScore < 32 ? 'ok' : (stats.shakeScore < 60 ? 'mid' : 'hi'), stats.shakeScore < 32 ? 'Stabilna' : 'Trzesie (' + Math.round(stats.shakeScore) + ')'),
+        val: st.active ? ('Stabilizacja WLACZONA (sila ' + st.smooth + ', Auto Crop)') : 'Stabilizacja wylaczona',
+        note: st.active ? 'Lagodna sila, bez Rolling Shutter — zeby obraz nie plywal jak galareta.' : 'Kamera spokojna — nie trzeba stabilizowac.'
+      },
+      {
+        name: 'Ryzyko efektu halo',
+        badge: badgeHtml(stats.haloScore < 30 ? 'ok' : 'mid', Math.round(stats.haloScore) + ' / 100'),
+        val: 'Sharpen = 0 (zawsze) | Dehalo = ' + e.dehalo,
+        note: 'Wyostrzanie zablokowane na 0, zeby nie powstawaly biale obwodki na ludziach.'
+      }
+    ];
+
+    diagGrid.innerHTML = cards.map(c =>
+      '<div class="metric"><div class="m-top"><span class="m-name">' + c.name + '</span>' + c.badge +
+      '</div><div class="m-val">' + c.val + '</div><div class="m-note">' + c.note + '</div></div>'
+    ).join('');
+
+    const modelLabel = e.model === 'nyx-3' ? 'Nyx v3 (nyx-3 — ciemne sceny / mocniejsze odszumianie)' : 'Proteus v4 (prob-4 — naturalny obraz)';
+    const resLabel = out.outSizeMethod === 9 ? (out.width + '×' + out.height + (out.cropToFit ? ' (Crop to Fit)' : '')) : 'Bez zmian (jak oryginal)';
+    topazSummary.innerHTML = [
+      '<b>Model:</b> ' + modelLabel,
+      '<b>Typ wideo:</b> ' + (e.videoType === 2 ? 'Interlaced (usuwa przeplot)' : 'Progressive (bez przeplotu)'),
+      '<b>Parametry:</b> Compression ' + e.compress + ', Detail ' + e.detail + ', <b>Sharpen 0</b>, Noise ' + e.denoise + ', Dehalo ' + e.dehalo + ', Deblur ' + e.deblur,
+      '<b>Recover Original Detail:</b> ' + e.recoverOriginalDetailValue + '% (naturalne twarze, bez plastiku)',
+      '<b>Stabilizacja:</b> ' + (st.active ? ('Wlaczona, Auto Crop, sila ' + st.smooth + '/100, Reduce Jittery Motions') : 'Wylaczona'),
+      '<b>Rozdzielczosc:</b> ' + resLabel + ', ' + out.outputFps + ' fps (eksport H.264 wg Twoich ustawien Topaza)'
+    ].map(x => '<li>' + x + '</li>').join('');
+
+    lutSummary.innerHTML = [
+      '<b>Format:</b> standardowy 3D LUT 33×33×33 (35 937 punktow RGB)',
+      '<b>Balans bieli (R / G / B):</b> ' + lutParams.rGain.toFixed(3) + ' / ' + lutParams.gGain.toFixed(3) + ' / ' + lutParams.bGain.toFixed(3),
+      '<b>Czern / Biel:</b> przyciemnienie mlecznej czerni ' + Math.round(lutParams.blackPull * 100) + '%, rozciagniecie bieli ' + Math.round(lutParams.whitePush * 100) + '%',
+      '<b>Cienie:</b> ' + (lutParams.shadowLift > 0 ? ('umiarkowane podniesienie +' + Math.round(lutParams.shadowLift * 100) + '% (bez robienia dnia z wieczoru)') : 'bez podnoszenia'),
+      '<b>Kontrast (krzywa S):</b> +' + Math.round(lutParams.contrast * 100) + '%',
+      '<b>Nasycenie / jaskrawosc:</b> ×' + lutParams.satBoost.toFixed(2) + ' (z ochrona naturalnych odcieni skory)'
+    ].map(x => '<li>' + x + '</li>').join('');
+
+    jsonPreview.textContent = lastJsonText;
+    resultsSection.classList.remove('hidden');
+    previewSection.classList.remove('hidden');
+    previewIdx = Math.min(Math.floor(previewFrames.length / 2), previewFrames.length - 1);
+    renderPreview();
+  }
+
+  function triggerDownload(filename, text, mime) {
+    const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+  }
+
+  $('dlJsonBtn').addEventListener('click', () => {
+    if (lastJsonText) triggerDownload(lastBaseName + '_topaz716.json', lastJsonText, 'application/json;charset=utf-8');
+  });
+  $('dlCubeBtn').addEventListener('click', () => {
+    if (lastCubeText) triggerDownload(lastBaseName + '_lut.cube', lastCubeText, 'text/plain;charset=utf-8');
+  });
+  $('dlBothBtn').addEventListener('click', () => {
+    if (!lastJsonText || !lastCubeText) return;
+    triggerDownload(lastBaseName + '_topaz716.json', lastJsonText, 'application/json;charset=utf-8');
+    setTimeout(() => triggerDownload(lastBaseName + '_lut.cube', lastCubeText, 'text/plain;charset=utf-8'), 450);
+  });
+
+  stopBtn.addEventListener('click', () => { abortFlag = true; });
+
+  analyzeBtn.addEventListener('click', async () => {
+    if (!currentFile || !vid.videoWidth) return;
+    abortFlag = false;
+    analyzeBtn.disabled = true;
+    stopBtn.classList.remove('hidden');
+    progWrap.classList.add('on');
+    progFill.style.width = '2%';
+    progTxt.textContent = 'Rozpoczynam analize klatek...';
+    showWarn('');
+
+    const dur = vid.duration;
+    const startSec = clamp(Number(startSecEl.value) || 0, 0, Math.max(0, dur - 1));
+    const winSec = clamp(Number(winSecEl.value) || 120, 5, 120);
+    const endSec = Math.min(dur, startSec + winSec);
+    const analyzedDur = Math.max(1, endSec - startSec);
+
+    const sampleCount = Math.min(24, Math.max(8, Math.round(analyzedDur / 4)));
+    const vw = vid.videoWidth, vh = vid.videoHeight;
+
+    // Working canvas (~400px wide for fast CV)
+    const workW = Math.min(400, vw);
+    const workH = Math.max(64, Math.round(workW * vh / vw));
+    const workCanvas = document.createElement('canvas');
+    workCanvas.width = workW; workCanvas.height = workH;
+    const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+    // Native-height strip for interlacing detection (no vertical scaling!)
+    const combW = Math.min(240, vw);
+    const combH = Math.min(576, vh);
+    const combCanvas = document.createElement('canvas');
+    combCanvas.width = combW; combCanvas.height = combH;
+    const combCtx = combCanvas.getContext('2d', { willReadFrequently: true });
+    const combSX = Math.max(0, Math.floor((vw - combW) / 2));
+    const combSY = Math.max(0, Math.floor((vh - combH) / 2));
+
+    // Preview canvas (~720px wide)
+    const prevW = Math.min(720, vw);
+    const prevH = Math.round(prevW * vh / vw);
+    const prevCanvas = document.createElement('canvas');
+    prevCanvas.width = prevW; prevCanvas.height = prevH;
+    const prevCtx = prevCanvas.getContext('2d', { willReadFrequently: true });
+
+    const frameMetrics = [];
+    const shakeShifts = [];
+    previewFrames = [];
+
+    // Pick 6 evenly spaced preview indices & 8 motion-pair indices
+    const prevStep = Math.max(1, Math.floor(sampleCount / 6));
+    const motionStep = Math.max(1, Math.floor(sampleCount / 8));
+
+    try {
+      for (let i = 0; i < sampleCount; i++) {
+        if (abortFlag) break;
+        const frac = (i + 0.5) / sampleCount;
+        const t = startSec + frac * analyzedDur;
+
+        progFill.style.width = Math.round(((i + 0.3) / sampleCount) * 85) + '%';
+        progTxt.textContent = 'Analiza klatki ' + (i + 1) + ' z ' + sampleCount + ' (' + t.toFixed(1) + ' s)...';
+
+        await seekTo(vid, t);
+        workCtx.drawImage(vid, 0, 0, workW, workH);
+        const imgData = workCtx.getImageData(0, 0, workW, workH);
+
+        // Native-height crop without vertical interpolation for interlacing
+        combCtx.drawImage(vid, combSX, combSY, combW, combH, 0, 0, combW, combH);
+        const combData = combCtx.getImageData(0, 0, combW, combH);
+
+        const m = analyzeFrameData(imgData, workW, workH, combData, combW, combH);
+        frameMetrics.push(m);
+
+        // Save preview frame
+        if (i % prevStep === 0 && previewFrames.length < 6) {
+          prevCtx.drawImage(vid, 0, 0, prevW, prevH);
+          const pData = prevCtx.getImageData(0, 0, prevW, prevH);
+          const mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+          pData.timeLabel = mm + ':' + String(ss).padStart(2, '0');
+          previewFrames.push(pData);
+        }
+
+        // Measure handheld shake via short 0.16s delta pair
+        if (i % motionStep === 0 && t + 0.18 < dur) {
+          await seekTo(vid, t + 0.16);
+          workCtx.drawImage(vid, 0, 0, workW, workH);
+          const img2 = workCtx.getImageData(0, 0, workW, workH);
+          const m2 = analyzeFrameData(img2, workW, workH, null, 0, 0);
+          const sx = estimateShift(m.colProj, m2.colProj, 14);
+          const sy = estimateShift(m.rowProj, m2.rowProj, 14);
+          if (sx !== null && sy !== null) {
+            shakeShifts.push(Math.hypot(sx / workW, sy / workH) * 100);
+          }
+        }
+      }
+
+      if (abortFlag || !frameMetrics.length) {
+        progTxt.textContent = 'Analiza przerwana.';
+        analyzeBtn.disabled = false;
+        stopBtn.classList.add('hidden');
+        return;
+      }
+
+      progFill.style.width = '92%';
+      progTxt.textContent = 'Generowanie plikow .json (Topaz 7.1.6) i .cube (33×33×33)...';
+      await new Promise(r => setTimeout(r, 30));
+
+      const med = fn => median(frameMetrics.map(fn));
+      const shakeRaw = shakeShifts.length ? median(shakeShifts) : 0;
+      const shakeScore = clamp((shakeRaw - 0.35) * 32, 0, 100);
+
+      const stats = {
+        width: vw, height: vh, duration: dur, analyzedDur, sampleCount: frameMetrics.length,
+        fpsEst: 25,
+        p2: med(x => x.p2), p10: med(x => x.p10), p50: med(x => x.p50), p90: med(x => x.p90), p98: med(x => x.p98),
+        meanSat: med(x => x.meanSat),
+        avgR: med(x => x.avgR), avgG: med(x => x.avgG), avgB: med(x => x.avgB),
+        noiseScore: med(x => x.noiseScore),
+        sharpScore: med(x => x.sharpScore),
+        blockScore: med(x => x.blockScore),
+        haloScore: med(x => x.haloScore),
+        combScore: med(x => x.combScore),
+        shakeScore
+      };
+
+      const cleanName = sanitizeName(presetNameEl.value || currentFile.name);
+      presetNameEl.value = cleanName;
+      lastBaseName = cleanName;
+
+      const style = profileSel.value;
+      const resMode = resSel.value;
+      const lutParams = computeLutParams(stats, style);
+      const topazObj = buildTopazPreset(cleanName, stats, style, resMode);
+
+      lastJsonText = JSON.stringify(topazObj.preset, null, 4) + '\n';
+      lastCubeText = generateCubeText(cleanName, lutParams);
+      lastAnalysis = { stats, topazObj, lutParams };
+
+      progFill.style.width = '100%';
+      progTxt.textContent = 'Gotowe! Oba pliki (.json i .cube) sa wygenerowane — mozesz je pobrac ponizej.';
+      renderResults(stats, topazObj, lutParams);
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      showWarn('Wystapil blad podczas analizy: ' + (err && err.message ? err.message : err));
+      progTxt.textContent = 'Blad analizy.';
+    } finally {
+      analyzeBtn.disabled = false;
+      stopBtn.classList.add('hidden');
+    }
+  });
+
+  // Expose helper for automated testing if needed
+  window.__analizator = { getLast: () => ({ json: lastJsonText, cube: lastCubeText, analysis: lastAnalysis }) };
+})();
+</script>
+</body>
+</html>
