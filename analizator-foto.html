@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analizator Fotografii - Generator Uniwersalnego Prompta AI</title>
+<style>
+:root{
+  --bg:#0e1217;
+  --panel:#161c24;
+  --card:#1d2530;
+  --card-hi:#232d3b;
+  --border:#2c3747;
+  --text:#eef2f7;
+  --muted:#9aa7b8;
+  --accent:#e57c3a;
+  --accent-hi:#f29252;
+  --accent-bg:rgba(229,124,58,.14);
+  --blue:#4ea8de;
+  --ok:#34c77b;
+  --ok-bg:rgba(52,199,123,.14);
+  --ok-bd:rgba(52,199,123,.42);
+  --warn:#f0b429;
+  --warn-bg:rgba(240,180,41,.14);
+  --warn-bd:rgba(240,180,41,.45);
+  --bad:#f05252;
+  --bad-bg:rgba(240,82,82,.15);
+  --bad-bd:rgba(240,82,82,.45);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:16px/1.5 "Segoe UI",Roboto,Arial,sans-serif;
+  min-height:100vh;
+}
+.topbar{
+  background:linear-gradient(180deg,#18202b 0%,#131820 100%);
+  border-bottom:2px solid var(--border);
+  padding:18px 24px;
+}
+.topbar-inner{
+  max-width:1420px;
+  margin:0 auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand h1{
+  margin:0 0 4px;
+  font-size:26px;
+  letter-spacing:-.2px;
+  color:#fff;
+}
+.brand h1 span{color:var(--accent)}
+.brand p{
+  margin:0;
+  color:var(--muted);
+  font-size:15px;
+}
+.offline-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:var(--ok-bg);
+  border:1px solid var(--ok-bd);
+  color:#8ff0bc;
+  padding:7px 14px;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:600;
+}
+.dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--ok);
+  display:inline-block;
+}
+main{
+  max-width:1420px;
+  margin:0 auto;
+  padding:20px 22px 48px;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:20px;
+  align-items:start;
+}
+@media(max-width:1020px){
+  .layout{grid-template-columns:1fr}
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  margin-bottom:18px;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
+.panel-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px;
+}
+.panel h2{
+  margin:0;
+  font-size:19px;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.step-num{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:26px;
+  height:26px;
+  border-radius:8px;
+  background:var(--accent-bg);
+  border:1px solid rgba(229,124,58,.45);
+  color:var(--accent-hi);
+  font-size:14px;
+  font-weight:700;
+}
+.dropzone{
+  border:2px dashed #425268;
+  border-radius:12px;
+  background:#12171f;
+  padding:22px 16px;
+  text-align:center;
+  cursor:pointer;
+  transition:.16s border-color,.16s background;
+}
+.dropzone:hover,.dropzone.over{
+  border-color:var(--accent);
+  background:rgba(229,124,58,.08);
+}
+.dropzone-title{
+  font-size:18px;
+  font-weight:700;
+  color:#fff;
+  margin-bottom:6px;
+}
+.dropzone-sub{
+  font-size:14px;
+  color:var(--muted);
+  margin-bottom:14px;
+}
+.btn{
+  font:inherit;
+  font-weight:700;
+  font-size:15px;
+  min-height:44px;
+  padding:10px 18px;
+  border-radius:10px;
+  border:1px solid var(--accent);
+  background:var(--accent);
+  color:#111;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  transition:.15s;
+}
+.btn:hover:not(:disabled){
+  background:var(--accent-hi);
+  border-color:var(--accent-hi);
+}
+.btn:disabled{
+  opacity:.42;
+  cursor:not-allowed;
+}
+.btn.sec{
+  background:var(--card);
+  border-color:var(--border);
+  color:var(--text);
+}
+.btn.sec:hover:not(:disabled){
+  background:var(--card-hi);
+  border-color:#495970;
+}
+.btn.big{
+  font-size:17px;
+  min-height:50px;
+  padding:12px 22px;
+}
+.btn.ok-flash{
+  background:var(--ok);
+  border-color:var(--ok);
+  color:#091a10;
+}
+.hidden{display:none!important}
+.file-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;left:0;top:0}
+.dropzone{position:relative}
+.pick-label{width:100%;max-width:440px;text-align:center}
+img,canvas,textarea,input{max-width:100%}
+body{overflow-x:hidden}
+@media(max-width:600px){
+  main{padding:12px 10px 36px}
+  .topbar{padding:14px 12px}
+  .brand h1{font-size:21px}
+  .panel{padding:14px 12px}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .diag-grid{grid-template-columns:minmax(0,1fr)}
+  .pill{flex:1 1 100%;min-height:46px;text-align:left}
+  .chk{padding:11px 12px}
+  .btn{width:100%;min-height:52px}
+  .prompt-hint{margin-left:0}
+  .dropzone-title{font-size:16px}
+}
+.file-meta{
+  margin-top:12px;
+  padding:10px 14px;
+  border-radius:10px;
+  background:var(--card);
+  border:1px solid var(--border);
+  font-size:14px;
+  color:var(--muted);
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 18px;
+  align-items:center;
+}
+.file-meta b{color:var(--text)}
+.preview-box{
+  margin-top:14px;
+  background:#0a0d12;
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:220px;
+  max-height:380px;
+  position:relative;
+}
+.preview-box img{
+  display:block;
+  max-width:100%;
+  max-height:376px;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+}
+.preview-empty{
+  color:#6c7b8f;
+  font-size:15px;
+  padding:28px;
+  text-align:center;
+}
+.hist-wrap{
+  margin-top:14px;
+  background:#10151d;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 14px;
+}
+.hist-head{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+  font-size:13px;
+  color:var(--muted);
+}
+.hist-legend{
+  display:flex;
+  gap:12px;
+  font-weight:600;
+}
+.hist-wrap canvas{
+  width:100%;
+  height:110px;
+  display:block;
+  border-radius:6px;
+  background:#0a0e14;
+}
+.overall-bar{
+  padding:13px 16px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:var(--card);
+  margin-bottom:14px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.overall-bar.s-ok{background:var(--ok-bg);border-color:var(--ok-bd)}
+.overall-bar.s-warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.overall-bar.s-bad{background:var(--bad-bg);border-color:var(--bad-bd)}
+.overall-label{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.overall-val{font-size:19px;font-weight:800;color:#fff}
+.diag-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:11px;
+}
+.metric{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 13px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.metric-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.metric-name{
+  font-size:14px;
+  font-weight:700;
+  color:#d7e0eb;
+}
+.badge{
+  font-size:12px;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:999px;
+  white-space:nowrap;
+  border:1px solid transparent;
+}
+.b-ok{background:var(--ok-bg);color:#7ef0b2;border-color:var(--ok-bd)}
+.b-warn{background:var(--warn-bg);color:#ffd56b;border-color:var(--warn-bd)}
+.b-bad{background:var(--bad-bg);color:#ff9494;border-color:var(--bad-bd)}
+.b-idle{background:rgba(154,167,184,.12);color:var(--muted);border-color:var(--border)}
+.metric-val{
+  font-size:15px;
+  font-weight:700;
+  color:#fff;
+}
+.metric-note{
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.38;
+}
+.ctrl-group{
+  margin-bottom:16px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--border);
+}
+.ctrl-group:last-child{
+  margin-bottom:0;
+  padding-bottom:0;
+  border-bottom:none;
+}
+.ctrl-group.bw-highlight{
+  background:rgba(240,180,41,.08);
+  border:1px solid var(--warn-bd);
+  border-radius:12px;
+  padding:12px 14px;
+}
+.ctrl-title{
+  font-size:14px;
+  font-weight:700;
+  color:#d6e0ec;
+  margin-bottom:9px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.pill{
+  font:inherit;
+  font-size:14px;
+  font-weight:600;
+  padding:8px 13px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:#d5dfeb;
+  cursor:pointer;
+  transition:.14s;
+}
+.pill:hover{
+  background:var(--card-hi);
+  border-color:#4b5d76;
+}
+.pill.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  color:#ffb482;
+}
+.chk-list{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.chk{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:9px 11px;
+  border-radius:10px;
+  background:var(--card);
+  border:1px solid var(--border);
+  cursor:pointer;
+  transition:.14s;
+}
+.chk:hover{
+  border-color:#4a5c74;
+  background:var(--card-hi);
+}
+.chk input{
+  margin-top:3px;
+  width:18px;
+  height:18px;
+  accent-color:var(--accent);
+  flex-shrink:0;
+  cursor:pointer;
+}
+.chk span{
+  font-size:14px;
+  color:var(--text);
+  line-height:1.38;
+}
+.text-input{
+  width:100%;
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:#11161e;
+  color:var(--text);
+  font:inherit;
+  font-size:14px;
+}
+.text-input:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.summary-box{
+  background:#121821;
+  border:1px solid var(--border);
+  border-left:4px solid var(--blue);
+  border-radius:10px;
+  padding:12px 15px;
+  margin-bottom:14px;
+}
+.summary-box h3{
+  margin:0 0 8px;
+  font-size:15px;
+  color:#8fd0f8;
+}
+.summary-box ul{
+  margin:0;
+  padding-left:18px;
+  font-size:14px;
+  color:#d9e2ec;
+}
+.summary-box li{
+  margin:4px 0;
+}
+.prompt-area{
+  width:100%;
+  min-height:220px;
+  padding:15px 16px;
+  border-radius:12px;
+  border:2px solid #354459;
+  background:#0b0f15;
+  color:#f3f6fa;
+  font:15px/1.55 "Consolas","Cascadia Code","Courier New",monospace;
+  resize:vertical;
+}
+.prompt-area:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.prompt-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:12px;
+  align-items:center;
+}
+.prompt-hint{
+  font-size:13px;
+  color:var(--muted);
+  margin-left:auto;
+}
+footer{
+  text-align:center;
+  color:#6c7b8f;
+  font-size:13px;
+  padding:8px 16px 28px;
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Analizator <span>Fotografii</span> -&gt; Generator Prompta AI</h1>
+      <p>Lokalny pomiar pikseli (ostrosc, swiatlo, zafarb, szum, JPEG, rysy) i gotowy prompt do naprawy nawet najgorszego zdjecia.</p>
+    </div>
+    <div class="offline-pill"><span class="dot"></span>100% offline w przegladarce (zero wysylania w siec)</div>
+  </div>
+</header>
+
+<main>
+  <div class="layout">
+    <!-- LEWA KOLUMNA: WCZYTANIE + PODGLAD + HISTOGRAM + DIAGNOSTYKA -->
+    <div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">1</span> Wczytaj zdjecie do analizy</h2>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Wybierz lub upusc zdjecie">
+          <div class="dropzone-title">Przeciagnij zdjecie tutaj albo wklej ze schowka (Ctrl+V)</div>
+          <div class="dropzone-sub">Obsluguje JPG, PNG, WebP, BMP. Analiza dziala natychmiast na Twoim komputerze.</div>
+          <label id="pickBtn" for="fileInput" class="btn big pick-label">Wybierz zdjecie (JPG, PNG, WebP, BMP)</label>
+        </div>
+        <input id="fileInput" type="file" accept="image/*" class="file-hidden">
+
+        <div id="fileMeta" class="file-meta hidden"></div>
+
+        <div class="preview-box">
+          <img id="previewImg" class="hidden" alt="Podglad wczytanego zdjecia">
+          <div id="previewEmpty" class="preview-empty">Tutaj pojawi sie podglad zdjecia po wczytaniu.</div>
+        </div>
+
+        <div class="hist-wrap">
+          <div class="hist-head">
+            <span>Histogram jasnosci i kanalow R / G / B</span>
+            <span class="hist-legend">
+              <span style="color:#f06565">R</span>
+              <span style="color:#4cd98a">G</span>
+              <span style="color:#58a6ff">B</span>
+              <span style="color:#eef2f7">Jasnosc (Y)</span>
+            </span>
+          </div>
+          <canvas id="histCanvas" width="600" height="120"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">2</span> Diagnostyka pikselowa</h2>
+        </div>
+
+        <div id="overallBar" class="overall-bar">
+          <div>
+            <div class="overall-label">Zbiorcza ocena stanu zdjecia</div>
+            <div id="overallVal" class="overall-val">Wczytaj zdjecie, aby uruchomic pomiar</div>
+          </div>
+          <span id="overallBadge" class="badge b-idle">Oczekuje</span>
+        </div>
+
+        <div id="diagGrid" class="diag-grid">
+          <div class="metric" id="mRes">
+            <div class="metric-top"><span class="metric-name">Rozdzielczosc i proporcje</span><span class="badge b-idle" id="bRes">-</span></div>
+            <div class="metric-val" id="vRes">Brak danych</div>
+            <div class="metric-note" id="nRes">Szerokosc x wysokosc, Mpx, orientacja.</div>
+          </div>
+          <div class="metric" id="mColor">
+            <div class="metric-top"><span class="metric-name">Typ barwny</span><span class="badge b-idle" id="bColor">-</span></div>
+            <div class="metric-val" id="vColor">Brak danych</div>
+            <div class="metric-note" id="nColor">B&amp;W, sepia, wyblakly kolor lub pelny kolor.</div>
+          </div>
+          <div class="metric" id="mSharp">
+            <div class="metric-top"><span class="metric-name">Ostrosc i rozmycie</span><span class="badge b-idle" id="bSharp">-</span></div>
+            <div class="metric-val" id="vSharp">Brak danych</div>
+            <div class="metric-note" id="nSharp">Laplasjan, krawedzie Sobela, poruszenie.</div>
+          </div>
+          <div class="metric" id="mExp">
+            <div class="metric-top"><span class="metric-name">Naswietlenie i kontrast</span><span class="badge b-idle" id="bExp">-</span></div>
+            <div class="metric-val" id="vExp">Brak danych</div>
+            <div class="metric-note" id="nExp">Percentyle P2 / P50 / P98, cienie, przepalenia.</div>
+          </div>
+          <div class="metric" id="mCast">
+            <div class="metric-top"><span class="metric-name">Zafarb / balans bieli</span><span class="badge b-idle" id="bCast">-</span></div>
+            <div class="metric-val" id="vCast">Brak danych</div>
+            <div class="metric-note" id="nCast">Odchylenie R/G/B w poltonach i swiatlach.</div>
+          </div>
+          <div class="metric" id="mNoise">
+            <div class="metric-top"><span class="metric-name">Szum, JPEG i skazy</span><span class="badge b-idle" id="bNoise">-</span></div>
+            <div class="metric-val" id="vNoise">Brak danych</div>
+            <div class="metric-note" id="nNoise">Ziarno, bloki 8x8 JPEG, rysy i kropki kurzu.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PRAWA KOLUMNA: PRZELACZNIKI + PODSUMOWANIE + GOTOWY PROMPT -->
+    <div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">3</span> Opcje i kontekst zdjecia (1 klik)</h2>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-title">Temat zdjecia</div>
+          <div class="pills" id="subjectPills">
+            <button type="button" class="pill active" data-val="portrait">Ludzie / Portret</button>
+            <button type="button" class="pill" data-val="family">Grupa / Rodzina</button>
+            <button type="button" class="pill" data-val="landscape">Krajobraz / Miasto / Zabytek</button>
+            <button type="button" class="pill" data-val="document">Dokument / Przedmiot</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group" id="bwGroup">
+          <div class="ctrl-title">
+            <span>Dla zdjec B&amp;W / Sepii</span>
+            <span id="bwDetectBadge" class="badge b-idle">Opcjonalne</span>
+          </div>
+          <div class="pills" id="bwPills">
+            <button type="button" class="pill active" data-val="restore_bw">Etap 1: Renowacja B&amp;W (zachowaj twarze)</button>
+            <button type="button" class="pill" data-val="colorize">Kolorowanie na naturalne barwy</button>
+          </div>
+          <input id="knownColorsInput" class="text-input" type="text" placeholder="Znane kolory (np. granatowa kurtka, brazowe wlosy, zielony las - opcjonalnie)">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-title">Swiatlo, nastroj i optyka kadru</div>
+          <div class="chk-list">
+            <label class="chk">
+              <input id="optKeepMood" type="checkbox" checked>
+              <span>Zachowaj oryginalny klimat (nie rob z wieczoru dnia)</span>
+            </label>
+            <label class="chk">
+              <input id="optLiftShadows" type="checkbox">
+              <span>Umiarkowanie rozjasnij cienie (odzyskaj ukryte detale)</span>
+            </label>
+            <label class="chk">
+              <input id="optDeepDof" type="checkbox">
+              <span>Gleboka perspektywa i glebia ostrosci do nieskonczonosci (ostry caly kadr, bez rozmytego tla)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ctrl-group" id="peopleGroup">
+          <div class="ctrl-title">Zasady dla ludzi</div>
+          <div class="chk-list">
+            <label class="chk">
+              <input id="optKeepFaces" type="checkbox" checked>
+              <span>Zachowaj 100% prawdziwe rysy twarzy (nie zmieniaj tozsamosci)</span>
+            </label>
+            <label class="chk">
+              <input id="optSmileFresh" type="checkbox" checked>
+              <span>Naturalny, delikatny usmiech i swiezy wyglad (bez postarzania)</span>
+            </label>
+            <label class="chk">
+              <input id="optRealSkin" type="checkbox" checked>
+              <span>Prawdziwa faktura skory (zero efektu plastiku / lalki AI)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ctrl-group hidden" id="archGroup">
+          <div class="ctrl-title">Zasada dla architektury / zabytkow</div>
+          <div class="chk-list">
+            <label class="chk">
+              <input id="optKeepArch" type="checkbox" checked>
+              <span>Zachowaj dokladnie budynki, pomniki i uklad sceny bez zmyslania</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-title">Jezyk i cel prompta</div>
+          <div class="pills" id="langPills" style="margin-bottom:9px">
+            <button type="button" class="pill active" data-val="en">Angielski (najcelniejszy w AI)</button>
+            <button type="button" class="pill" data-val="pl">Polski</button>
+          </div>
+          <div class="pills" id="targetPills">
+            <button type="button" class="pill active" data-val="universal">Uniwersalny (Grok / ChatGPT / Gemini)</button>
+            <button type="button" class="pill" data-val="grok">Grok Imagine</button>
+            <button type="button" class="pill" data-val="chat">ChatGPT / Gemini</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">4</span> Gotowy prompt do wklejenia w AI</h2>
+        </div>
+
+        <div class="summary-box">
+          <h3>Co wykrylem na zdjeciu i co wpisalem w prompt</h3>
+          <ul id="summaryList">
+            <li>Wczytaj zdjecie po lewej stronie — analiza zmierzy piksele i ulozy konkretny prompt pod wady tej fotografii.</li>
+          </ul>
+        </div>
+
+        <textarea id="promptOutput" class="prompt-area" readonly placeholder="Tutaj pojawi sie gotowy, ciagly prompt do skopiowania jednym klikiem..."></textarea>
+
+        <div class="prompt-actions">
+          <button id="copyBtn" class="btn big" type="button" disabled>Kopiuj caly prompt</button>
+          <button id="saveBtn" class="btn sec" type="button" disabled>Zapisz prompt (.txt)</button>
+          <span id="promptStats" class="prompt-hint">0 znakow</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>Analizator Fotografii — lokalne narzedzie HTML bez internetu i bez zewnetrznych bibliotek.</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    fileName: "",
+    fileSize: 0,
+    analysis: null,
+    subject: "portrait",
+    bwMode: "restore_bw",
+    lang: "en",
+    target: "universal"
+  };
+
+  const els = {
+    dropzone: $("dropzone"),
+    pickBtn: $("pickBtn"),
+    fileInput: $("fileInput"),
+    fileMeta: $("fileMeta"),
+    previewImg: $("previewImg"),
+    previewEmpty: $("previewEmpty"),
+    histCanvas: $("histCanvas"),
+    overallBar: $("overallBar"),
+    overallVal: $("overallVal"),
+    overallBadge: $("overallBadge"),
+    bRes: $("bRes"), vRes: $("vRes"), nRes: $("nRes"),
+    bColor: $("bColor"), vColor: $("vColor"), nColor: $("nColor"),
+    bSharp: $("bSharp"), vSharp: $("vSharp"), nSharp: $("nSharp"),
+    bExp: $("bExp"), vExp: $("vExp"), nExp: $("nExp"),
+    bCast: $("bCast"), vCast: $("vCast"), nCast: $("nCast"),
+    bNoise: $("bNoise"), vNoise: $("vNoise"), nNoise: $("nNoise"),
+    subjectPills: $("subjectPills"),
+    bwGroup: $("bwGroup"),
+    bwDetectBadge: $("bwDetectBadge"),
+    bwPills: $("bwPills"),
+    knownColorsInput: $("knownColorsInput"),
+    optKeepMood: $("optKeepMood"),
+    optLiftShadows: $("optLiftShadows"),
+    optDeepDof: $("optDeepDof"),
+    peopleGroup: $("peopleGroup"),
+    optKeepFaces: $("optKeepFaces"),
+    optSmileFresh: $("optSmileFresh"),
+    optRealSkin: $("optRealSkin"),
+    archGroup: $("archGroup"),
+    optKeepArch: $("optKeepArch"),
+    langPills: $("langPills"),
+    targetPills: $("targetPills"),
+    summaryList: $("summaryList"),
+    promptOutput: $("promptOutput"),
+    copyBtn: $("copyBtn"),
+    saveBtn: $("saveBtn"),
+    promptStats: $("promptStats")
+  };
+
+  function formatBytes(bytes){
+    if (!bytes) return "0 B";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function setBadge(el, level, text){
+    el.className = "badge " + (level === "ok" ? "b-ok" : level === "warn" ? "b-warn" : level === "bad" ? "b-bad" : "b-idle");
+    el.textContent = text;
+  }
+
+  function bindPillGroup(container, onChange){
+    container.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.pill");
+      if (!btn) return;
+      container.querySelectorAll("button.pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      onChange(btn.dataset.val);
+    });
+  }
+
+  bindPillGroup(els.subjectPills, (val) => {
+    state.subject = val;
+    const isPeople = (val === "portrait" || val === "family");
+    els.peopleGroup.classList.toggle("hidden", !isPeople);
+    els.archGroup.classList.toggle("hidden", val !== "landscape");
+    rebuildPrompt();
+  });
+
+  bindPillGroup(els.bwPills, (val) => {
+    state.bwMode = val;
+    rebuildPrompt();
+  });
+
+  bindPillGroup(els.langPills, (val) => {
+    state.lang = val;
+    rebuildPrompt();
+  });
+
+  bindPillGroup(els.targetPills, (val) => {
+    state.target = val;
+    rebuildPrompt();
+  });
+
+  [
+    els.optKeepMood, els.optLiftShadows, els.optDeepDof,
+    els.optKeepFaces, els.optSmileFresh, els.optRealSkin,
+    els.optKeepArch
+  ].forEach((cb) => cb.addEventListener("change", rebuildPrompt));
+
+  els.knownColorsInput.addEventListener("input", rebuildPrompt);
+
+  // Loading image: button, dropzone, drag&drop, Ctrl+V
+  els.pickBtn.addEventListener("click", (e) => { e.stopPropagation(); });
+  els.dropzone.addEventListener("click", (e) => {
+    if (e.target.closest("label") || e.target === els.fileInput) return;
+    els.fileInput.click();
+  });
+  els.dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      els.fileInput.click();
+    }
+  });
+  els.fileInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) handleFile(f);
+    e.target.value = "";
+  });
+
+  ["dragenter", "dragover"].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      els.dropzone.classList.add("over");
+    });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      els.dropzone.classList.remove("over");
+    });
+  });
+  els.dropzone.addEventListener("drop", (e) => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type.startsWith("image/")) handleFile(f);
+  });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type.startsWith("image/")) handleFile(f);
+  });
+
+  window.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.startsWith("image/")) {
+        const blob = items[i].getAsFile();
+        if (blob) {
+          handleFile(blob, "schowek.png");
+          break;
+        }
+      }
+    }
+  });
+
+  function handleFile(file, fallbackName){
+    state.fileName = file.name || fallbackName || "zdjecie.jpg";
+    state.fileSize = file.size || 0;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        els.previewImg.src = img.src;
+        els.previewImg.classList.remove("hidden");
+        els.previewEmpty.classList.add("hidden");
+        const t0 = performance.now();
+        const res = analyzeImage(img);
+        const dt = Math.max(1, Math.round(performance.now() - t0));
+        state.analysis = res;
+
+        // Auto-assist toggles based on measurement (user can still override freely)
+        els.optLiftShadows.checked = (res.exp.code === "dark" || res.exp.code === "backlit" || res.exp.shadowPct > 18);
+
+        renderFileMeta(res, dt);
+        renderHistogram(res.hist);
+        renderDiagnostics(res);
+        rebuildPrompt();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderFileMeta(a, dtMs){
+    els.fileMeta.innerHTML =
+      "<span>Plik: <b>" + escapeHtml(state.fileName) + "</b></span>" +
+      "<span>Rozmiar: <b>" + formatBytes(state.fileSize) + "</b></span>" +
+      "<span>Wymiary: <b>" + a.origW + " x " + a.origH + " px</b></span>" +
+      "<span>Czas analizy: <b>" + dtMs + " ms</b></span>";
+    els.fileMeta.classList.remove("hidden");
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  // =========================================================================
+  // REAL PIXEL ANALYSIS ENGINE
+  // =========================================================================
+  function analyzeImage(img){
+    const origW = img.naturalWidth || img.width;
+    const origH = img.naturalHeight || img.height;
+    const maxSide = Math.max(origW, origH);
+    const mp = (origW * origH) / 1e6;
+    const ratio = origW / Math.max(1, origH);
+    const orientation = Math.abs(ratio - 1) < 0.08 ? "Kwadrat" : (origW > origH ? "Poziom" : "Pion");
+
+    let resLevel = "ok";
+    let resLabel = "Dobra rozdzielczosc";
+    let resCode = "good";
+    if (maxSide < 800) {
+      resLevel = "bad";
+      resLabel = "Niska rozdzielczosc / miniatura";
+      resCode = "low";
+    } else if (maxSide < 1400) {
+      resLevel = "warn";
+      resLabel = "Srednia rozdzielczosc";
+      resCode = "mid";
+    }
+
+    // 1) Scaled analysis canvas (up to 640px max side)
+    const scale = maxSide > 640 ? (640 / maxSide) : 1;
+    const w = Math.max(8, Math.round(origW * scale));
+    const h = Math.max(8, Math.round(origH * scale));
+    const c1 = document.createElement("canvas");
+    c1.width = w;
+    c1.height = h;
+    const ctx1 = c1.getContext("2d", { willReadFrequently: true });
+    ctx1.drawImage(img, 0, 0, w, h);
+    const data = ctx1.getImageData(0, 0, w, h).data;
+    const n = w * h;
+
+    const histR = new Uint32Array(256);
+    const histG = new Uint32Array(256);
+    const histB = new Uint32Array(256);
+    const histY = new Uint32Array(256);
+    const Y = new Float32Array(n);
+
+    let sumChroma = 0;
+    let sumSat = 0;
+    let highSatCount = 0;
+    let shadowCount = 0;
+    let clipCount = 0;
+    let brightCount = 0;
+
+    // Color variance & midtone/highlight cast stats
+    let sumRG = 0, sumGB = 0, sumRG2 = 0, sumGB2 = 0;
+    let midCount = 0, midR = 0, midG = 0, midB = 0;
+    let hiCount = 0, hiR = 0, hiG = 0, hiB = 0;
+    const chromaArr = new Uint8Array(n);
+
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const r = data[p];
+      const g = data[p + 1];
+      const b = data[p + 2];
+      const y = 0.299 * r + 0.587 * g + 0.114 * b;
+      const yi = Math.min(255, Math.max(0, Math.round(y)));
+      Y[i] = y;
+      histR[r]++;
+      histG[g]++;
+      histB[b]++;
+      histY[yi]++;
+
+      if (yi < 22) shadowCount++;
+      if (yi > 245) clipCount++;
+      if (yi > 215) brightCount++;
+
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const ch = mx - mn;
+      chromaArr[i] = ch;
+      sumChroma += ch;
+      const sat = mx > 0 ? ch / mx : 0;
+      sumSat += sat;
+      if (sat > 0.20 && mx > 25) highSatCount++;
+
+      const rg = r - g;
+      const gb = g - b;
+      sumRG += rg;
+      sumGB += gb;
+      sumRG2 += rg * rg;
+      sumGB2 += gb * gb;
+
+      if (yi >= 40 && yi <= 235) {
+        midCount++;
+        midR += r; midG += g; midB += b;
+      }
+      if (yi >= 170 && yi <= 248) {
+        hiCount++;
+        hiR += r; hiG += g; hiB += b;
+      }
+    }
+
+    // Percentiles from histY
+    function percentile(hist, total, pct){
+      const target = total * pct;
+      let acc = 0;
+      for (let i = 0; i < 256; i++) {
+        acc += hist[i];
+        if (acc >= target) return i;
+      }
+      return 255;
+    }
+    const p2 = percentile(histY, n, 0.02);
+    const p50 = percentile(histY, n, 0.50);
+    const p98 = percentile(histY, n, 0.98);
+    const dynRange = p98 - p2;
+    const shadowPct = (shadowCount / n) * 100;
+    const clipPct = (clipCount / n) * 100;
+    const brightPct = (brightCount / n) * 100;
+
+    // Color type
+    const meanChroma = sumChroma / n;
+    const meanSat = sumSat / n;
+    const highSatPct = (highSatCount / n) * 100;
+    const meanRG = sumRG / n;
+    const meanGB = sumGB / n;
+    const meanRB = meanRG + meanGB;
+    const stdRG = Math.sqrt(Math.max(0, sumRG2 / n - meanRG * meanRG));
+    const stdGB = Math.sqrt(Math.max(0, sumGB2 / n - meanGB * meanGB));
+    const chromaVar = stdRG + stdGB;
+
+    // 95th percentile chroma
+    const chHist = new Uint32Array(256);
+    for (let i = 0; i < n; i++) chHist[chromaArr[i]]++;
+    const p95Chroma = percentile(chHist, n, 0.95);
+
+    let colorCode = "color";
+    let colorLabel = "Kolorowe";
+    let colorLevel = "ok";
+    if (p95Chroma < 12 && meanChroma < 6.5 && chromaVar < 9) {
+      colorCode = "bw";
+      colorLabel = "Czarno-biale (B&W)";
+      colorLevel = "warn";
+    } else if (chromaVar < 12.5 && meanChroma >= 6.5 && meanRB > 7) {
+      colorCode = "sepia";
+      colorLabel = "Sepia / monochromatyczne";
+      colorLevel = "warn";
+    } else if ((meanSat < 0.17 && highSatPct < 18) || (chromaVar < 22 && dynRange < 165)) {
+      colorCode = "faded";
+      colorLabel = "Wyblakly stary kolor";
+      colorLevel = "warn";
+    }
+
+    // Exposure & Contrast classification
+    let expCode = "ok";
+    let expLabel = "Prawidlowe";
+    let expLevel = "ok";
+    const hasLowContrast = dynRange < 145;
+    const hasDeepShadows = shadowPct > 16;
+    const hasClippedHi = clipPct > 5;
+
+    if (shadowPct > 16 && brightPct > 16 && p50 < 125) {
+      expCode = "backlit";
+      expLabel = "Pod swiatlo (cienie + jasne tlo)";
+      expLevel = "warn";
+    } else if (p50 < 68 || (p50 < 88 && shadowPct > 28)) {
+      expCode = "dark";
+      expLabel = "Mocno niedoswietlone (ciemne)";
+      expLevel = "bad";
+    } else if (clipPct > 12 || p50 > 205) {
+      expCode = "over";
+      expLabel = "Przepalone swiatla";
+      expLevel = "bad";
+    } else if (dynRange < 140 || (p2 > 38 && p98 < 215)) {
+      expCode = "flat";
+      expLabel = "Wyprany / plaski kontrast (stary skan)";
+      expLevel = dynRange < 100 ? "bad" : "warn";
+    } else if (clipPct > 5) {
+      expCode = "over_mild";
+      expLabel = "Lekko przepalone swiatla";
+      expLevel = "warn";
+    }
+
+    // White balance / color cast (uses lowest-saturation pixels + highlights so blue sky / green grass do not fool it)
+    let castCode = "neutral";
+    let castLabel = "Neutralne";
+    let castLevel = "ok";
+    let dR = 0, dG = 0, dB = 0, castMag = 0;
+
+    if (colorCode === "bw") {
+      castCode = "bw";
+      castLabel = "Brak (obraz B&W)";
+      castLevel = "ok";
+    } else if (colorCode === "sepia") {
+      castCode = "sepia";
+      castLabel = "Jednolity cieply zafarb sepii";
+      castLevel = "warn";
+    } else {
+      // Collect candidate midtone/highlight pixels and pick the 35% least-saturated ones
+      const satCut = percentile(chHist, n, 0.45);
+      let neuCount = 0, neuR = 0, neuG = 0, neuB = 0;
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        const y = Y[i];
+        if (y >= 40 && y <= 242 && chromaArr[i] <= Math.max(satCut, 18)) {
+          neuCount++;
+          neuR += data[p]; neuG += data[p + 1]; neuB += data[p + 2];
+        }
+      }
+      const useR = neuCount > 30 ? neuR / neuCount : (midCount > 20 ? midR / midCount : 128);
+      const useG = neuCount > 30 ? neuG / neuCount : (midCount > 20 ? midG / midCount : 128);
+      const useB = neuCount > 30 ? neuB / neuCount : (midCount > 20 ? midB / midCount : 128);
+      const useAvg = (useR + useG + useB) / 3;
+      const ndR = useR - useAvg, ndG = useG - useAvg, ndB = useB - useAvg;
+
+      if (hiCount > 20) {
+        const hR = hiR / hiCount, hG = hiG / hiCount, hB = hiB / hiCount;
+        const hAvg = (hR + hG + hB) / 3;
+        dR = 0.70 * ndR + 0.30 * (hR - hAvg);
+        dG = 0.70 * ndG + 0.30 * (hG - hAvg);
+        dB = 0.70 * ndB + 0.30 * (hB - hAvg);
+      } else {
+        dR = ndR; dG = ndG; dB = ndB;
+      }
+      castMag = Math.max(Math.abs(dR), Math.abs(dG), Math.abs(dB));
+      if (castMag >= 9.0) {
+        castLevel = castMag >= 17 ? "bad" : "warn";
+        if (dG < -6.0 && dR > 3.5 && dB >= -2.0) {
+          castCode = "magenta";
+          castLabel = "Magentowe / rozowe (stary papier foto)";
+        } else if (dR > 6.0 && dB < -5.5 && dG < -3.5) {
+          castCode = "magenta_warm";
+          castLabel = "Magentowo-zolte (stary papier foto)";
+        } else if (dR > 5.5 && dB < -6.0) {
+          castCode = "yellow";
+          castLabel = "Pozolkle / cieple";
+        } else if (dG > 6.5 && dR < -3.5) {
+          castCode = "green";
+          castLabel = "Zielonkawe";
+        } else if (dB > 7.5 && dR < -4.5) {
+          castCode = "blue";
+          castLabel = "Za zimne / niebieskie";
+        } else if (dR > 7.5) {
+          castCode = "yellow";
+          castLabel = "Za cieple / czerwonawe";
+        } else {
+          castCode = "tinted";
+          castLabel = "Wykryto przesuniecie balansu bieli";
+        }
+      }
+    }
+
+    // 2) Sharpness & directional motion blur on lightly denoised luminance (suppresses pixel noise & JPEG ringing)
+    const Yt = new Float32Array(n);
+    const Ys = new Float32Array(n);
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const i = row + x;
+        Yt[i] = (
+          Y[i - w - 1] + 2 * Y[i - w] + Y[i - w + 1] +
+          2 * Y[i - 1] + 4 * Y[i] + 2 * Y[i + 1] +
+          Y[i + w - 1] + 2 * Y[i + w] + Y[i + w + 1]
+        ) * 0.0625;
+      }
+    }
+    for (let y = 2; y < h - 2; y++) {
+      const row = y * w;
+      for (let x = 2; x < w - 2; x++) {
+        const i = row + x;
+        Ys[i] = (
+          Yt[i - w - 1] + 2 * Yt[i - w] + Yt[i - w + 1] +
+          2 * Yt[i - 1] + 4 * Yt[i] + 2 * Yt[i + 1] +
+          Yt[i + w - 1] + 2 * Yt[i + w] + Yt[i + w + 1]
+        ) * 0.0625;
+      }
+    }
+
+    let lapSum = 0, lapSum2 = 0, lapCnt = 0;
+    let sharpEdges = 0, dirGx = 0, dirGy = 0, dirCnt = 0;
+
+    for (let y = 3; y < h - 3; y++) {
+      const row = y * w;
+      for (let x = 3; x < w - 3; x++) {
+        const i = row + x;
+        const lap = -4 * Ys[i] + Ys[i - 1] + Ys[i + 1] + Ys[i - w] + Ys[i + w];
+        lapSum += lap;
+        lapSum2 += lap * lap;
+        lapCnt++;
+
+        const gx = -Ys[i - w - 1] + Ys[i - w + 1] - 2 * Ys[i - 1] + 2 * Ys[i + 1] - Ys[i + w - 1] + Ys[i + w + 1];
+        const gy = -Ys[i - w - 1] - 2 * Ys[i - w] - Ys[i - w + 1] + Ys[i + w - 1] + 2 * Ys[i + w] + Ys[i + w + 1];
+        const gmag = Math.hypot(gx, gy) * 0.25;
+        if (gmag > 18) sharpEdges++;
+        if (gmag > 12) {
+          dirGx += Math.abs(gx);
+          dirGy += Math.abs(gy);
+          dirCnt++;
+        }
+      }
+    }
+
+    const lapMean = lapCnt ? lapSum / lapCnt : 0;
+    const lapVar = lapCnt ? Math.max(0, lapSum2 / lapCnt - lapMean * lapMean) : 0;
+    const sharpEdgePct = lapCnt ? (sharpEdges / lapCnt) * 100 : 0;
+    const dirRatio = dirCnt > 80 ? Math.max(dirGx, dirGy) / (Math.min(dirGx, dirGy) + 1e-5) : 1;
+    const motionBlur = (dirRatio > 2.65 && lapVar < 42);
+
+    let sharpCode = "sharp";
+    let sharpLabel = "Ostre";
+    let sharpLevel = "ok";
+    if (motionBlur) {
+      sharpCode = "motion";
+      sharpLabel = "Poruszone (motion blur)";
+      sharpLevel = "bad";
+    } else if (lapVar < 14 || sharpEdgePct < 2.8) {
+      sharpCode = "blurry";
+      sharpLabel = "Mocno rozmyte / nieostre";
+      sharpLevel = "bad";
+    } else if (lapVar < 40 || sharpEdgePct < 5.2) {
+      sharpCode = "soft";
+      sharpLabel = "Lekko miekkie";
+      sharpLevel = "warn";
+    }
+
+    // 3) Native 1:1 crop (8px aligned) for Noise, JPEG 8x8 blockiness & Dust/Scratches
+    const cropW = Math.min(origW, 512);
+    const cropH = Math.min(origH, 512);
+    const sx = Math.max(0, Math.floor((origW - cropW) / 16) * 8);
+    const sy = Math.max(0, Math.floor((origH - cropH) / 16) * 8);
+    const c2 = document.createElement("canvas");
+    c2.width = cropW;
+    c2.height = cropH;
+    const ctx2 = c2.getContext("2d", { willReadFrequently: true });
+    ctx2.drawImage(img, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+    const d2 = ctx2.getImageData(0, 0, cropW, cropH).data;
+    const n2 = cropW * cropH;
+    const Y2 = new Float32Array(n2);
+    for (let i = 0, p = 0; i < n2; i++, p += 4) {
+      Y2[i] = 0.299 * d2[p] + 0.587 * d2[p + 1] + 0.114 * d2[p + 2];
+    }
+
+    // Noise in smoothest 8x8 blocks
+    const bwCount = Math.floor((cropW - 2) / 8);
+    const bhCount = Math.floor((cropH - 2) / 8);
+    const blockStats = [];
+    for (let by = 0; by < bhCount; by++) {
+      for (let bx = 0; bx < bwCount; bx++) {
+        let edgeSum = 0, madSum = 0, cnt = 0;
+        const y0 = by * 8 + 1;
+        const x0 = bx * 8 + 1;
+        for (let y = y0; y < y0 + 6 && y < cropH - 1; y++) {
+          const r = y * cropW;
+          for (let x = x0; x < x0 + 6 && x < cropW - 1; x++) {
+            const idx = r + x;
+            const nbAvg = (
+              Y2[idx - cropW - 1] + Y2[idx - cropW] + Y2[idx - cropW + 1] +
+              Y2[idx - 1] + Y2[idx + 1] +
+              Y2[idx + cropW - 1] + Y2[idx + cropW] + Y2[idx + cropW + 1]
+            ) * 0.125;
+            madSum += Math.abs(Y2[idx] - nbAvg);
+            edgeSum += Math.abs(Y2[idx + 1] - Y2[idx - 1]) + Math.abs(Y2[idx + cropW] - Y2[idx - cropW]);
+            cnt++;
+          }
+        }
+        if (cnt > 0) blockStats.push({ edge: edgeSum / cnt, mad: madSum / cnt });
+      }
+    }
+    blockStats.sort((a, b) => a.edge - b.edge);
+    const nonZeroBlocks = blockStats.filter((b) => b.mad > 0.15);
+    const pool = nonZeroBlocks.length > Math.max(10, blockStats.length * 0.15) ? nonZeroBlocks : blockStats;
+    const takeN = Math.max(1, Math.floor(pool.length * 0.45));
+    let noiseSum = 0;
+    for (let i = 0; i < takeN; i++) noiseSum += pool[i].mad;
+    const noiseMAD = pool.length ? noiseSum / takeN : 0;
+
+    // JPEG 8x8 blockiness ratio (requires both ratio jump AND real visible boundary step)
+    let bndDiff = 0, bndCnt = 0, inDiff = 0, inCnt = 0;
+    for (let y = 1; y < cropH - 1; y++) {
+      const r = y * cropW;
+      for (let x = 1; x < cropW - 1; x++) {
+        const diffH = Math.abs(Y2[r + x] - Y2[r + x - 1]);
+        if ((x % 8) === 0) { bndDiff += diffH; bndCnt++; }
+        else { inDiff += diffH; inCnt++; }
+        const diffV = Math.abs(Y2[r + x] - Y2[r + x - cropW]);
+        if ((y % 8) === 0) { bndDiff += diffV; bndCnt++; }
+        else { inDiff += diffV; inCnt++; }
+      }
+    }
+    const meanBnd = bndCnt ? bndDiff / bndCnt : 0;
+    const meanIn = inCnt ? inDiff / inCnt : 0;
+    const bndStep = meanBnd - meanIn;
+    const blockRatio = meanBnd / (meanIn + 0.5);
+
+    // Dust specks / scratches (isolated bright/dark impulse spikes vs 8-neighbor trimmed mean)
+    let defectCnt = 0;
+    const nb = new Float32Array(8);
+    for (let y = 1; y < cropH - 1; y++) {
+      const r = y * cropW;
+      for (let x = 1; x < cropW - 1; x++) {
+        const idx = r + x;
+        nb[0] = Y2[idx - cropW - 1]; nb[1] = Y2[idx - cropW]; nb[2] = Y2[idx - cropW + 1];
+        nb[3] = Y2[idx - 1];                                   nb[4] = Y2[idx + 1];
+        nb[5] = Y2[idx + cropW - 1]; nb[6] = Y2[idx + cropW]; nb[7] = Y2[idx + cropW + 1];
+        let mn = nb[0], mx = nb[0], sum = 0;
+        for (let k = 0; k < 8; k++) {
+          const v = nb[k];
+          sum += v;
+          if (v < mn) mn = v;
+          if (v > mx) mx = v;
+        }
+        const trimMean = (sum - mn - mx) / 6;
+        const spread = mx - mn;
+        if (Math.abs(Y2[idx] - trimMean) > 40 && spread < 65) {
+          defectCnt++;
+        }
+      }
+    }
+    const defectPct = (defectCnt / Math.max(1, (cropW - 2) * (cropH - 2))) * 100;
+
+    const hasHeavyNoise = noiseMAD > 7.0;
+    const hasModNoise = noiseMAD > 3.2;
+    const hasHeavyJpeg = (blockRatio > 1.32 && bndStep > 1.5);
+    const hasModJpeg = (blockRatio > 1.22 && bndStep > 1.0);
+    const hasDust = defectPct > 0.04;
+
+    const noiseParts = [];
+    if (hasHeavyNoise) noiseParts.push("mocny szum");
+    else if (hasModNoise) noiseParts.push("lekkie ziarno");
+    if (hasHeavyJpeg) noiseParts.push("bloki JPEG");
+    else if (hasModJpeg) noiseParts.push("kompresja JPEG");
+    if (hasDust) noiseParts.push("rysy/kurz");
+
+    let noiseLevel = "ok";
+    let noiseLabel = "Czysty obraz";
+    if (hasHeavyNoise || hasHeavyJpeg || defectPct > 0.25) {
+      noiseLevel = "bad";
+      noiseLabel = noiseParts.join(" + ") || "Widoczne wady";
+    } else if (noiseParts.length > 0) {
+      noiseLevel = "warn";
+      noiseLabel = noiseParts.join(" + ");
+    }
+
+    // Overall condition score
+    const levels = [resLevel, colorLevel, sharpLevel, expLevel, castLevel, noiseLevel];
+    let badCnt = 0, warnCnt = 0;
+    for (const lv of levels) {
+      if (lv === "bad") badCnt++;
+      else if (lv === "warn") warnCnt++;
+    }
+    let overallCode = "good";
+    let overallLevel = "ok";
+    let overallLabel = "Dobra baza - delikatny szlif";
+    if (badCnt >= 2 || (badCnt === 1 && warnCnt >= 3)) {
+      overallCode = "heavy";
+      overallLevel = "bad";
+      overallLabel = "Ciezki chlam - pelna renowacja";
+    } else if (badCnt >= 1 || warnCnt >= 2) {
+      overallCode = "mid";
+      overallLevel = "warn";
+      overallLabel = "Sredni stan - wyrazna poprawa";
+    }
+
+    return {
+      origW, origH, maxSide, mp, orientation,
+      res: { code: resCode, level: resLevel, label: resLabel },
+      color: { code: colorCode, level: colorLevel, label: colorLabel, meanSat, chromaVar, meanChroma },
+      sharp: { code: sharpCode, level: sharpLevel, label: sharpLabel, lapVar, sharpEdgePct, dirRatio },
+      exp: { code: expCode, level: expLevel, label: expLabel, p2, p50, p98, dynRange, shadowPct, clipPct, hasLowContrast, hasDeepShadows, hasClippedHi },
+      cast: { code: castCode, level: castLevel, label: castLabel, dR, dG, dB, castMag },
+      noise: { level: noiseLevel, label: noiseLabel, noiseMAD, blockRatio, defectPct, hasHeavyNoise, hasModNoise, hasHeavyJpeg, hasModJpeg, hasDust },
+      overall: { code: overallCode, level: overallLevel, label: overallLabel, badCnt, warnCnt },
+      hist: { r: histR, g: histG, b: histB, y: histY }
+    };
+  }
+
+  // =========================================================================
+  // HISTOGRAM RENDERER
+  // =========================================================================
+  function renderHistogram(hist){
+    const cv = els.histCanvas;
+    const ctx = cv.getContext("2d");
+    const W = cv.width;
+    const H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#0a0e14";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle grid
+    ctx.strokeStyle = "rgba(255,255,255,.06)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const x = Math.round((W * i) / 4) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+
+    // Find robust peak (ignore extreme 0 and 255 spikes so chart stays readable)
+    let peak = 1;
+    for (let i = 2; i < 254; i++) {
+      if (hist.r[i] > peak) peak = hist.r[i];
+      if (hist.g[i] > peak) peak = hist.g[i];
+      if (hist.b[i] > peak) peak = hist.b[i];
+      if (hist.y[i] > peak) peak = hist.y[i];
+    }
+    peak = Math.max(peak, 1);
+
+    function drawChannel(arr, stroke, fill){
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let i = 0; i < 256; i++) {
+        const x = (i / 255) * W;
+        const val = Math.min(1, arr[i] / peak);
+        const y = H - val * (H - 8);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    drawChannel(hist.r, "rgba(240,101,101,.75)", "rgba(240,101,101,.16)");
+    drawChannel(hist.g, "rgba(76,217,138,.75)", "rgba(76,217,138,.16)");
+    drawChannel(hist.b, "rgba(88,166,255,.75)", "rgba(88,166,255,.16)");
+    drawChannel(hist.y, "rgba(238,242,247,.95)", null);
+  }
+
+  // =========================================================================
+  // DIAGNOSTICS UI RENDERER
+  // =========================================================================
+  function renderDiagnostics(a){
+    const badgeTxt = { ok: "OK", warn: "Do poprawy", bad: "Ciezki problem" };
+
+    els.overallBar.className = "overall-bar s-" + a.overall.level;
+    els.overallVal.textContent = a.overall.label;
+    setBadge(els.overallBadge, a.overall.level, a.overall.level === "ok" ? "Stan dobry" : (a.overall.level === "warn" ? "Sredni stan" : "Pelna naprawa"));
+
+    setBadge(els.bRes, a.res.level, badgeTxt[a.res.level]);
+    els.vRes.textContent = a.origW + " x " + a.origH + " px (" + a.mp.toFixed(2) + " Mpx)";
+    els.nRes.textContent = a.orientation + " - " + a.res.label + (a.res.code === "low" ? " (wymaga mocnego upscale)" : "");
+
+    setBadge(els.bColor, a.color.level, a.color.code === "color" ? "OK" : "Specjalne");
+    els.vColor.textContent = a.color.label;
+    els.nRes.textContent = a.orientation + " - " + a.res.label;
+    els.nColor.textContent = "Srednie nasycenie: " + Math.round(a.color.meanSat * 100) + "%, zroznicowanie barw: " + a.color.chromaVar.toFixed(1);
+
+    setBadge(els.bSharp, a.sharp.level, badgeTxt[a.sharp.level]);
+    els.vSharp.textContent = a.sharp.label;
+    els.nSharp.textContent = "Laplasjan: " + a.sharp.lapVar.toFixed(1) + ", ostre krawedzie: " + a.sharp.sharpEdgePct.toFixed(1) + "%" + (a.sharp.code === "motion" ? " (kierunkowe rozmycie)" : "");
+
+    setBadge(els.bExp, a.exp.level, badgeTxt[a.exp.level]);
+    els.vExp.textContent = a.exp.label;
+    els.nExp.textContent = "P2=" + a.exp.p2 + ", mediana P50=" + a.exp.p50 + ", P98=" + a.exp.p98 + " (zakres " + a.exp.dynRange + "); cienie " + a.exp.shadowPct.toFixed(0) + "%, przepalenia " + a.exp.clipPct.toFixed(0) + "%";
+
+    setBadge(els.bCast, a.cast.level, badgeTxt[a.cast.level]);
+    els.vCast.textContent = a.cast.label;
+    els.nCast.textContent = a.color.code === "bw"
+      ? "Obraz czarno-bialy - brak zafarbu kolorowego."
+      : "Odchylenia dR=" + a.cast.dR.toFixed(1) + ", dG=" + a.cast.dG.toFixed(1) + ", dB=" + a.cast.dB.toFixed(1);
+
+    setBadge(els.bNoise, a.noise.level, badgeTxt[a.noise.level]);
+    els.vNoise.textContent = a.noise.label;
+    els.nNoise.textContent = "Szum: " + a.noise.noiseMAD.toFixed(1) + ", bloki JPEG 8x8: " + a.noise.blockRatio.toFixed(2) + "x, skazy/kurz: " + a.noise.defectPct.toFixed(2) + "%";
+
+    // Highlight B&W controls when B&W or Sepia is detected
+    const isMono = (a.color.code === "bw" || a.color.code === "sepia");
+    els.bwGroup.classList.toggle("bw-highlight", isMono);
+    setBadge(els.bwDetectBadge, isMono ? "warn" : "idle", isMono ? "Wykryto B&W / Sepie" : "Opcjonalne");
+  }
+
+  // =========================================================================
+  // UNIVERSAL PROMPT GENERATOR
+  // =========================================================================
+  function rebuildPrompt(){
+    const a = state.analysis;
+    if (!a) return;
+
+    const isEN = state.lang === "en";
+    const isPeople = (state.subject === "portrait" || state.subject === "family");
+    const isArch = (state.subject === "landscape");
+    const isDoc = (state.subject === "document");
+    const isMono = (a.color.code === "bw" || a.color.code === "sepia");
+    const knownColors = els.knownColorsInput.value.trim();
+
+    const keepMood = els.optKeepMood.checked;
+    const liftShadows = els.optLiftShadows.checked;
+    const deepDof = els.optDeepDof.checked;
+    const keepFaces = els.optKeepFaces.checked;
+    const smileFresh = els.optSmileFresh.checked;
+    const realSkin = els.optRealSkin.checked;
+    const keepArch = els.optKeepArch.checked;
+
+    const summary = [];
+    const parts = [];
+
+    // 1) Opening framing tailored to target AI
+    if (isEN) {
+      if (state.target === "grok") {
+        parts.push("Restore and enhance the attached photograph into a clean, sharp, authentic high-resolution photograph while keeping 100% of the original framing, composition, subjects, poses, clothing, and background intact without adding or inventing anything.");
+      } else if (state.target === "chat") {
+        parts.push("Edit and faithfully restore the provided photograph into a crisp, realistic, studio-grade photograph. Strictly preserve the exact original composition, camera angle, proportions, subjects, outfits, and surroundings with zero hallucinated elements.");
+      } else {
+        parts.push("Faithfully restore and enhance this photograph into a sharp, natural, high-resolution real photograph while preserving 100% of the original composition, framing, subjects, clothing, and environment with no invented details.");
+      }
+    } else {
+      if (state.target === "grok") {
+        parts.push("Odnow i ulepsz zalaczona fotografie do czystego, ostrego, naturalnego zdjecia wysokiej jakosci, zachowujac w 100% oryginalny kadr, kompozycje, osoby, pozy, ubrania i tlo, bez dodawania ani zmyslania jakichkolwiek elementow.");
+      } else if (state.target === "chat") {
+        parts.push("Wiernie odrestauruj i popraw przeslane zdjecie tak, aby wygladalo jak czysta, realistyczna fotografia najwyzszej jakosci. Scisle zachowaj oryginalna kompozycje, proporcje, uklad kadru, osoby, stroje i otoczenie bez zadnych halucynacji.");
+      } else {
+        parts.push("Wiernie odnow i popraw te fotografie do poziomu ostrego, naturalnego, prawdziwego zdjecia w wysokiej rozdzielczosci, zachowujac w 100% oryginalny kadr, kompozycje, obiekty, ubrania i tlo bez zmyslania nowych detali.");
+      }
+    }
+
+    // 2) Resolution / upscale
+    if (a.res.code === "low") {
+      summary.push("Niska rozdzielczosc (" + a.origW + "x" + a.origH + " px) -> dodano mocny upscale i wierna odbudowe drobnych detali.");
+      parts.push(isEN
+        ? "Upscale cleanly to high resolution and faithfully reconstruct fine micro-details, textures, and edges without inventing fake features."
+        : "Wykonaj czysty upscale do wysokiej rozdzielczosci i wiernie odbuduj drobne detale, faktury oraz krawedzie bez zmyslania nowych elementow.");
+    } else if (a.res.code === "mid") {
+      summary.push("Srednia rozdzielczosc (" + a.origW + "x" + a.origH + " px) -> dodano lekkie podbicie klarownosci detali.");
+      parts.push(isEN
+        ? "Gently increase fine resolution and micro-detail clarity while staying strictly faithful to the source."
+        : "Delikatnie podbij rozdzielczosc i czytelnosc drobnych detali, pozostajac wiernym oryginalowi.");
+    }
+
+    // 3) Sharpness / blur / motion blur
+    if (a.sharp.code === "motion") {
+      summary.push("Wykryto poruszenie (motion blur) -> dodano korekte rozmycia kierunkowego i odzyskanie ostrosci.");
+      parts.push(isEN
+        ? "Remove directional motion blur and camera shake, restoring crisp, natural optical focus and clean edges without sharpening halos."
+        : "Usun kierunkowe rozmycie z poruszenia (motion blur), przywracajac wyrazna, naturalna ostrosc optyczna bez bialych obwodek.");
+    } else if (a.sharp.code === "blurry") {
+      summary.push("Zdjecie mocno rozmyte / nieostre -> dodano precyzyjne wyostrzenie optyczne bez efektu halo.");
+      parts.push(isEN
+        ? "Correct heavy focus blur and softness with realistic optical deblurring, recovering crisp natural edges and fine textures without oversharpening or white halo rings."
+        : "Napraw mocne rozmycie i brak ostrosci przez naturalny deblurring optyczny, odzyskujac wyrazne krawedzie i faktury bez przeostrzenia i bez efektu halo.");
+    } else if (a.sharp.code === "soft") {
+      summary.push("Lekka miekkosc obrazu -> dodano subtelne wyostrzenie mikro-kontrastu.");
+      parts.push(isEN
+        ? "Refine gentle softness with subtle optical clarity and natural micro-contrast, avoiding artificial edge halos."
+        : "Popraw lekka miekkosc obrazu subtelnym mikro-kontrastem i czystoscia detali, bez sztucznego przeostrzenia.");
+    }
+
+    // 4) Exposure, shadows, contrast
+    if (a.exp.code === "dark") {
+      summary.push("Mocno niedoswietlone / ciemne (mediana " + a.exp.p50 + ") -> dodano wyrownanie ekspozycji i wyciagniecie detali z cieni.");
+      parts.push(isEN
+        ? "Lift the underexposed image to balanced, natural brightness and gently recover hidden detail from deep shadows while keeping natural tonal depth."
+        : "Rozjasnij mocno niedoswietlone zdjecie do naturalnej, zrownowazonej jasnosci i wyciagnij ukryte detale z glebokich cieni, zachowujac naturalna glebie.");
+    } else if (a.exp.code === "backlit") {
+      summary.push("Zdjecie pod swiatlo (cienie + jasne tlo) -> dodano umiarkowane rozjasnienie cieni z ochrona jasnego tla.");
+      parts.push(isEN
+        ? "Balance the backlit scene by moderately lifting deep shadows on the subject while preserving detail in the bright background without fake HDR."
+        : "Zrownowaz scene pod swiatlo: umiarkowanie rozjasnij cienie na pierwszym planie, chroniac detale w jasnym tle, bez sztucznego HDR.");
+    } else if (a.exp.code === "over" || a.exp.code === "over_mild") {
+      summary.push("Przepalone swiatla (" + a.exp.clipPct.toFixed(0) + "% jasnych pikseli) -> dodano lagodne przygaszenie swiatel.");
+      parts.push(isEN
+        ? "Gently tame blown-out highlights and restore smooth natural highlight roll-off and midtone texture."
+        : "Lagodnie przygas przepalone swiatla i przywroc naturalne przejscia tonalne oraz detale w jasnych partiach.");
+    } else if (a.exp.code === "flat") {
+      summary.push("Wyprany, plaski kontrast (zakres " + a.exp.dynRange + ") -> dodano odbudowe pelnej czerni, bieli i kontrastu.");
+      parts.push(isEN
+        ? "Restore full natural dynamic range from the washed-out scan, establishing true rich blacks, clean whites, and balanced midtone contrast."
+        : "Odbuduj pelny, naturalny zakres tonalny z wypranego skanu: przywroc gleboka czern, czysta biel i zywy, naturalny kontrast.");
+    }
+
+    if (liftShadows && a.exp.code !== "dark" && a.exp.code !== "backlit") {
+      summary.push("Wlaczono opcje rozjasniania cieni -> dodano umiarkowane wyciagniecie detali z ciemnych miejsc.");
+      parts.push(isEN
+        ? "Moderately recover hidden shadow detail while keeping realistic contrast and depth."
+        : "Umiarkowanie rozjasnij cienie, odzyskujac ukryte detale przy zachowaniu naturalnego kontrastu.");
+    }
+
+    if (keepMood) {
+      parts.push(isEN
+        ? "Preserve the authentic original lighting atmosphere and time of day (do not turn evening, shade, or dim light into harsh midday sunlight)."
+        : "Zachowaj oryginalny klimat oswietlenia i pore dnia (nie zamieniaj wieczoru, cienia ani polmroku w ostre poludnie).");
+    }
+
+    // 5) Color type, B&W / Sepia & Color Cast
+    if (isMono) {
+      if (state.bwMode === "colorize") {
+        summary.push("Wykryto " + a.color.label + " + wybrano Kolorowanie -> dodano naturalne kolorowanie" + (knownColors ? " ze znanymi kolorami." : "."));
+        let colInstr = isEN
+          ? "Colorize this monochrome photograph into natural, historically authentic, rich yet realistic colors with accurate skin tones, foliage, sky, and fabrics."
+          : "Pokoloruj te monochromatyczna fotografie naturalnymi, wiernymi i bogatymi, ale realistycznymi barwami z prawdziwymi odcieniami skory, roslinnosci, nieba i tkanin.";
+        if (knownColors) {
+          colInstr += isEN
+            ? " Apply these specific known colors faithfully: " + knownColors + "."
+            : " Zastosuj wiernie nastepujace znane kolory: " + knownColors + ".";
+        }
+        parts.push(colInstr);
+      } else {
+        summary.push("Wykryto " + a.color.label + " + wybrano Etap 1: Renowacja B&W -> czysta odbudowa czarno-biala bez kolorowania.");
+        parts.push(isEN
+          ? "Keep the photograph strictly in clean archival black-and-white (remove any uneven yellowing or sepia stain), with rich silver-gelatin tonal gradation and crisp detail."
+          : "Zachowaj zdjecie w czystej, archiwalnej czerni i bieli (usun nierowne zazolcenie lub plamy sepii), z bogata skala szarosci i czystym detalem.");
+      }
+    } else {
+      if (a.cast.code !== "neutral" && a.cast.code !== "bw") {
+        const castMapEN = {
+          magenta: "strong magenta/pink old photo-paper color cast",
+          magenta_warm: "magenta and yellowed old photo-paper color cast",
+          yellow: "yellowed warm aging color cast",
+          green: "greenish color cast",
+          blue: "cold bluish color cast",
+          tinted: "unnatural white-balance color cast"
+        };
+        const castMapPL = {
+          magenta: "silny magentowo-rozowy zafarb starego papieru foto",
+          magenta_warm: "magentowo-zolty zafarb starego papieru foto",
+          yellow: "zazolcony, zbyt cieply zafarb starzenia",
+          green: "zielonkawy zafarb",
+          blue: "zbyt zimny, niebieskawy zafarb",
+          tinted: "nienaturalny zafarb balansu bieli"
+        };
+        summary.push("Wykryto zafarb (" + a.cast.label + ") -> dodano neutralizacje balansu bieli.");
+        parts.push(isEN
+          ? "Neutralize the " + (castMapEN[a.cast.code] || "color cast") + " and restore accurate, natural white balance."
+          : "Zneutralizuj " + (castMapPL[a.cast.code] || "zafarb") + " i przywroc prawidlowy, naturalny balans bieli.");
+      }
+      if (a.color.code === "faded") {
+        summary.push("Wyblakly stary kolor -> dodano odswiezenie naturalnych barw bez przesycenia.");
+        parts.push(isEN
+          ? "Revive the faded colors into rich, true-to-life natural hues without artificial oversaturation."
+          : "Odswiez wyblakle barwy do naturalnych, zywych i wiernych kolorow bez sztucznego przesycenia.");
+      }
+    }
+
+    // 6) Noise, JPEG blocks, Dust/Scratches
+    const cleanItemsEN = [];
+    const cleanItemsPL = [];
+    if (a.noise.hasHeavyNoise) {
+      cleanItemsEN.push("heavy digital/color noise");
+      cleanItemsPL.push("silny szum i kolorowe ziarno");
+    } else if (a.noise.hasModNoise) {
+      cleanItemsEN.push("distracting grain and noise");
+      cleanItemsPL.push("przeszkadzajacy szum i ziarno");
+    }
+    if (a.noise.hasHeavyJpeg) {
+      cleanItemsEN.push("severe 8x8 JPEG compression blocks and banding");
+      cleanItemsPL.push("mocne bloki kompresji JPEG 8x8 i artefakty");
+    } else if (a.noise.hasModJpeg) {
+      cleanItemsEN.push("JPEG compression artifacts");
+      cleanItemsPL.push("artefakty kompresji JPEG");
+    }
+    if (a.noise.hasDust) {
+      cleanItemsEN.push("dust specks, white/dark spots, and surface scratches");
+      cleanItemsPL.push("kropki kurzu, plamki i drobne rysy");
+    }
+    if (cleanItemsEN.length > 0) {
+      summary.push("Wykryto wady powierzchni (" + a.noise.label + ") -> dodano czyszczenie bez rozmywania detali.");
+      parts.push(isEN
+        ? "Cleanly remove " + cleanItemsEN.join(", ") + " while keeping fine authentic photographic texture."
+        : "Czysto usun " + cleanItemsPL.join(", ") + ", zachowujac naturalna fakture prawdziwej fotografii.");
+    }
+
+    // 7) Deep perspective & depth of field to infinity (Stach's requested option)
+    if (deepDof) {
+      summary.push("Wlaczono gleboka perspektywe i glebie ostrosci do nieskonczonosci -> caly kadr ostry bez rozmytego tla.");
+      parts.push(isEN
+        ? "Render with deep perspective with deep depth of field focused to infinity (f/11-f/16 optical sharpness), keeping foreground, midground, and distant background crisp and clearly detailed from edge to edge, no artificial bokeh or background blur."
+        : "Zastosuj gleboka perspektywe i glebie ostrosci az do nieskonczonosci (optyka jak przy f/11-f/16), wyrazny i ostry pierwszy, drugi oraz daleki plan az po horyzont, bez sztucznego rozmycia tla (bokeh).");
+    }
+
+    // 8) Subject-specific rules
+    if (isPeople) {
+      const pEN = [];
+      const pPL = [];
+      if (keepFaces) {
+        pEN.push("strictly preserve 100% authentic facial identity, exact facial structure, eyes, and likeness of every person without altering who they are");
+        pPL.push("scisle zachowaj w 100% prawdziwa tozsamosc, dokladne rysy twarzy, oczy i podobienstwo kazdej osoby bez zmieniania ich wygladu");
+      }
+      if (smileFresh) {
+        pEN.push("give a warm, relaxed, fresh, vibrant appearance with a gentle natural smile (never gloomy or tired)");
+        pPL.push("nadaj swiezy, pogodny, zrelaksowany wyglad z delikatnym naturalnym usmiechem (bez smutnego czy zmeczonego wyrazu)");
+      }
+      if (realSkin) {
+        pEN.push("keep realistic natural skin texture, pores, and hair strands with zero plastic smoothing or AI-doll look");
+        pPL.push("zachowaj prawdziwa, naturalna fakture skory i pojedyncze wlosy, zero efektu plastiku i lalki AI");
+      }
+      if (pEN.length > 0) {
+        parts.push(isEN
+          ? "For the people in the scene: " + pEN.join("; ") + "."
+          : "Dla osob na zdjeciu: " + pPL.join("; ") + ".");
+      }
+    } else if (isArch && keepArch) {
+      summary.push("Temat Krajobraz / Zabytek -> zablokowano zmyslanie budynkow, pomnikow i ukladu sceny.");
+      parts.push(isEN
+        ? "Keep all buildings, monuments, architecture, street details, and landscape geometry 100% exact and intact without inventing or altering structures."
+        : "Zachowaj wszystkie budynki, pomniki, detale architektury i uklad krajobrazu w 100% dokladnie i bez zmyslania ani przerabiania obiektow.");
+    } else if (isDoc) {
+      summary.push("Temat Dokument / Przedmiot -> dodano priorytet czytelnosci tekstu, geometrii i rownomiernego swiatla.");
+      parts.push(isEN
+        ? "Prioritize crisp, legible text, markings, accurate object geometry, and clean even lighting without distorting letters or numbers."
+        : "Postaw na maksymalna czytelnosc napisow i oznaczen, wierna geometrie przedmiotu i rowne oswietlenie bez znieksztalcania liter ani cyfr.");
+    }
+
+    // 9) Closing realism anchor
+    parts.push(isEN
+      ? "Final look: a genuine, clean, crisp photograph captured with a top-tier full-frame lens — natural color harmony, realistic depth, zero artificial AI glow, and zero overprocessed HDR."
+      : "Efekt koncowy: prawdziwa, czysta, ostra fotografia jak z najwyzszej klasy obiektywu pelnoklatkowego — naturalna harmonia barw, zero sztucznego blasku AI i zero przesadnego HDR.");
+
+    if (summary.length === 0) {
+      summary.push("Zdjecie ma dobra baze techniczna -> prompt skupia sie na delikatnym szlifie ostrosci, czystosci i zachowaniu 100% autentycznosci.");
+    }
+
+    els.summaryList.innerHTML = summary.map((s) => "<li>" + escapeHtml(s) + "</li>").join("");
+
+    const finalPrompt = parts.join(" ");
+    els.promptOutput.value = finalPrompt;
+    els.copyBtn.disabled = false;
+    els.saveBtn.disabled = false;
+    els.promptStats.textContent = finalPrompt.length + " znakow";
+  }
+
+  // Copy & Save
+  els.copyBtn.addEventListener("click", async () => {
+    const txt = els.promptOutput.value;
+    if (!txt) return;
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(txt);
+        ok = true;
+      }
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok) {
+      els.promptOutput.focus();
+      els.promptOutput.select();
+      try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    }
+    const orig = els.copyBtn.textContent;
+    els.copyBtn.textContent = ok ? "Skopiowano prompt!" : "Zaznaczono - wcisnij Ctrl+C";
+    els.copyBtn.classList.add("ok-flash");
+    setTimeout(() => {
+      els.copyBtn.textContent = orig;
+      els.copyBtn.classList.remove("ok-flash");
+    }, 1800);
+  });
+
+  els.saveBtn.addEventListener("click", () => {
+    const txt = els.promptOutput.value;
+    if (!txt) return;
+    const base = (state.fileName || "zdjecie").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "_");
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "prompt_" + base + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
+</body>
+</html>
