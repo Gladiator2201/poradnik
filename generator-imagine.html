@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generator Promptow Animacji - Grok Imagine (1-3 Zdjecia)</title>
+<style>
+:root{
+  --bg:#0e1217;
+  --panel:#161c24;
+  --card:#1d2530;
+  --card-hi:#232d3b;
+  --border:#2c3747;
+  --text:#eef2f7;
+  --muted:#9aa7b8;
+  --accent:#e57c3a;
+  --accent-hi:#f29252;
+  --accent-bg:rgba(229,124,58,.14);
+  --blue:#4ea8de;
+  --ok:#34c77b;
+  --ok-bg:rgba(52,199,123,.14);
+  --ok-bd:rgba(52,199,123,.42);
+  --warn:#f0b429;
+  --warn-bg:rgba(240,180,41,.14);
+  --warn-bd:rgba(240,180,41,.45);
+  --bad:#f05252;
+  --bad-bg:rgba(240,82,82,.15);
+  --bad-bd:rgba(240,82,82,.45);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:16px/1.5 "Segoe UI",Roboto,Arial,sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+img,canvas,textarea,input{max-width:100%}
+.hidden{display:none!important}
+.file-hidden{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+  overflow:hidden;
+  pointer-events:none;
+  left:0;
+  top:0;
+}
+
+/* Topbar */
+.topbar{
+  background:linear-gradient(180deg,#18202b 0%,#131820 100%);
+  border-bottom:2px solid var(--border);
+  padding:18px 24px;
+}
+.topbar-inner{
+  max-width:1420px;
+  margin:0 auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand h1{
+  margin:0 0 4px;
+  font-size:26px;
+  letter-spacing:-.2px;
+  color:#fff;
+}
+.brand h1 span{color:var(--accent)}
+.brand p{
+  margin:0;
+  color:var(--muted);
+  font-size:15px;
+}
+.offline-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:var(--ok-bg);
+  border:1px solid var(--ok-bd);
+  color:#8ff0bc;
+  padding:7px 14px;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:600;
+}
+.dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--ok);
+  display:inline-block;
+}
+
+/* Layout */
+main{
+  max-width:1420px;
+  margin:0 auto;
+  padding:20px 22px 48px;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  gap:20px;
+  align-items:start;
+}
+@media(max-width:1040px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Panel */
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  margin-bottom:18px;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
+.panel-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px;
+}
+.panel h2{
+  margin:0;
+  font-size:19px;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.step-num{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:26px;
+  height:26px;
+  border-radius:8px;
+  background:var(--accent-bg);
+  border:1px solid rgba(229,124,58,.45);
+  color:var(--accent-hi);
+  font-size:14px;
+  font-weight:700;
+  flex-shrink:0;
+}
+
+/* Badges */
+.badge{
+  font-size:12px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  white-space:nowrap;
+  border:1px solid transparent;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.b-ok{background:var(--ok-bg);color:#7ef0b2;border-color:var(--ok-bd)}
+.b-warn{background:var(--warn-bg);color:#ffd56b;border-color:var(--warn-bd)}
+.b-bad{background:var(--bad-bg);color:#ff9494;border-color:var(--bad-bd)}
+.b-accent{background:var(--accent-bg);color:#ffb482;border-color:rgba(229,124,58,.5)}
+.b-idle{background:rgba(154,167,184,.12);color:var(--muted);border-color:var(--border)}
+
+/* Buttons */
+.btn{
+  font:inherit;
+  font-weight:700;
+  font-size:15px;
+  min-height:44px;
+  padding:10px 18px;
+  border-radius:10px;
+  border:1px solid var(--accent);
+  background:var(--accent);
+  color:#111;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  transition:.15s;
+  text-decoration:none;
+}
+.btn:hover:not(:disabled){
+  background:var(--accent-hi);
+  border-color:var(--accent-hi);
+}
+.btn:disabled{
+  opacity:.42;
+  cursor:not-allowed;
+}
+.btn.sec{
+  background:var(--card);
+  border-color:var(--border);
+  color:var(--text);
+}
+.btn.sec:hover:not(:disabled){
+  background:var(--card-hi);
+  border-color:#495970;
+}
+.btn.sm{
+  min-height:36px;
+  padding:6px 11px;
+  font-size:13px;
+  border-radius:8px;
+}
+.btn.danger{
+  background:var(--bad-bg);
+  border-color:var(--bad-bd);
+  color:#ff9c9c;
+}
+.btn.danger:hover:not(:disabled){
+  background:rgba(240,82,82,.28);
+}
+.btn.big{
+  font-size:17px;
+  min-height:50px;
+  padding:12px 22px;
+}
+.btn.ok-flash{
+  background:var(--ok);
+  border-color:var(--ok);
+  color:#091a10;
+}
+
+/* Info / Warning bar */
+.hint-bar{
+  font-size:13px;
+  color:var(--muted);
+  background:#11161e;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:9px 12px;
+  margin-bottom:14px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.hint-bar b{color:var(--text)}
+.warn-banner{
+  margin-top:12px;
+  padding:11px 14px;
+  border-radius:10px;
+  background:var(--warn-bg);
+  border:1px solid var(--warn-bd);
+  color:#ffe08a;
+  font-size:14px;
+  line-height:1.45;
+}
+.warn-banner b{color:#fff}
+
+/* Photo Slots */
+.slots-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+@media(max-width:780px){
+  .slots-grid{grid-template-columns:minmax(0,1fr)}
+}
+.slot-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  position:relative;
+  transition:.15s border-color,.15s background;
+}
+.slot-card.filled{
+  border-color:#3f5168;
+}
+.slot-card.over{
+  border-color:var(--accent);
+  background:rgba(229,124,58,.1);
+}
+.slot-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.slot-title{
+  font-size:14px;
+  font-weight:700;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.slot-opt{
+  font-size:11px;
+  color:var(--muted);
+  font-weight:600;
+}
+.slot-actions{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.icon-btn{
+  font:inherit;
+  font-weight:700;
+  font-size:13px;
+  min-width:30px;
+  height:30px;
+  padding:0 7px;
+  border-radius:7px;
+  border:1px solid var(--border);
+  background:#141a22;
+  color:var(--text);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.icon-btn:hover:not(:disabled){
+  background:var(--card-hi);
+  border-color:#4b5d76;
+}
+.icon-btn:disabled{
+  opacity:.32;
+  cursor:not-allowed;
+}
+.icon-btn.del{
+  color:#ff9494;
+  border-color:rgba(240,82,82,.35);
+}
+.icon-btn.del:hover:not(:disabled){
+  background:var(--bad-bg);
+}
+
+.slot-thumb{
+  background:#0a0e14;
+  border:1px dashed #3d4d63;
+  border-radius:10px;
+  min-height:132px;
+  max-height:170px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  position:relative;
+  text-align:center;
+  padding:8px;
+}
+.slot-card.filled .slot-thumb{
+  border-style:solid;
+  border-color:var(--border);
+  padding:0;
+}
+.slot-thumb img{
+  width:100%;
+  height:146px;
+  object-fit:contain;
+  display:block;
+  background:#070a0f;
+}
+.slot-empty-txt{
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.35;
+}
+.slot-pick{
+  width:100%;
+  text-align:center;
+  min-height:40px;
+  font-size:13px;
+  padding:8px 10px;
+}
+.slot-meta{
+  background:#12171f;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:7px 9px;
+  font-size:12px;
+  color:var(--muted);
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.slot-meta b{color:var(--text)}
+.slot-input{
+  width:100%;
+  font:inherit;
+  font-size:13px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:#10151d;
+  color:var(--text);
+}
+.slot-input::placeholder{color:#6f7e91}
+.slot-input:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+
+/* Ironclad Lock Card */
+.lock-box{
+  background:linear-gradient(180deg,rgba(52,199,123,.10) 0%,rgba(22,28,36,.95) 100%);
+  border:1px solid var(--ok-bd);
+  border-radius:12px;
+  padding:14px;
+}
+.lock-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:10px;
+}
+.lock-title{
+  font-size:16px;
+  font-weight:800;
+  color:#9ef5c5;
+}
+.chk-list{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.chk{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:var(--card);
+  border:1px solid var(--border);
+  cursor:pointer;
+  transition:.14s;
+}
+.chk:hover{
+  border-color:#4a5c74;
+  background:var(--card-hi);
+}
+.chk input{
+  margin-top:3px;
+  width:18px;
+  height:18px;
+  accent-color:var(--accent);
+  flex-shrink:0;
+  cursor:pointer;
+}
+.chk-body{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.chk-main{
+  font-size:14px;
+  font-weight:700;
+  color:var(--text);
+}
+.chk-sub{
+  font-size:12.5px;
+  color:var(--muted);
+  line-height:1.35;
+}
+
+/* Control groups */
+.ctrl-group{
+  margin-bottom:16px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--border);
+}
+.ctrl-group:last-child{
+  margin-bottom:0;
+  padding-bottom:0;
+  border-bottom:none;
+}
+.ctrl-title{
+  font-size:14px;
+  font-weight:700;
+  color:#d6e0ec;
+  margin-bottom:9px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+/* Selectable Cards (Motion & Mood) */
+.card-grid-3{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+.card-grid-6{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+@media(max-width:640px){
+  .card-grid-3{grid-template-columns:minmax(0,1fr)}
+  .card-grid-6{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.choice-card{
+  font:inherit;
+  text-align:left;
+  padding:11px 12px;
+  border-radius:11px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--text);
+  cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  transition:.14s;
+}
+.choice-card:hover{
+  background:var(--card-hi);
+  border-color:#4b5d76;
+}
+.choice-card.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+}
+.choice-name{
+  font-size:14px;
+  font-weight:800;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.choice-card.active .choice-name{
+  color:#ffc299;
+}
+.choice-desc{
+  font-size:12.5px;
+  color:var(--muted);
+  line-height:1.35;
+}
+.choice-tag{
+  font-size:11px;
+  font-weight:700;
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(52,199,123,.16);
+  color:#8ff0bc;
+  border:1px solid rgba(52,199,123,.38);
+}
+
+/* Pills */
+.pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.pill{
+  font:inherit;
+  font-size:14px;
+  font-weight:600;
+  padding:9px 13px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:#d5dfeb;
+  cursor:pointer;
+  transition:.14s;
+}
+.pill:hover{
+  background:var(--card-hi);
+  border-color:#4b5d76;
+}
+.pill.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  color:#ffb482;
+}
+
+/* Transitions highlight panel */
+.trans-panel{
+  background:rgba(78,168,222,.08);
+  border:1px solid rgba(78,168,222,.38);
+  border-radius:12px;
+  padding:13px 14px;
+}
+
+/* Output */
+.summary-list{
+  margin:0 0 14px;
+  padding:12px 14px 12px 28px;
+  background:#11161e;
+  border:1px solid var(--border);
+  border-radius:11px;
+  font-size:14px;
+  color:#d4deea;
+  line-height:1.5;
+}
+.summary-list li{margin-bottom:4px}
+.summary-list li:last-child{margin-bottom:0}
+.summary-list b{color:#fff}
+
+.prompt-box{
+  width:100%;
+  min-height:250px;
+  resize:vertical;
+  font:15px/1.55 ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+  padding:14px;
+  border-radius:12px;
+  border:1px solid #3c4d63;
+  background:#0a0e14;
+  color:#f2f6fb;
+}
+.prompt-box:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.prompt-actions{
+  margin-top:12px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+}
+.prompt-meta{
+  margin-left:auto;
+  font-size:13px;
+  color:var(--muted);
+}
+
+.toast{
+  position:fixed;
+  bottom:18px;
+  right:18px;
+  background:#1a2430;
+  border:1px solid var(--ok-bd);
+  color:#9ef5c5;
+  padding:10px 15px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:700;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+  opacity:0;
+  transform:translateY(10px);
+  pointer-events:none;
+  transition:.2s;
+  z-index:99;
+}
+.toast.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+
+.dance-pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.dance-pill{
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  padding:7px 11px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:#d5dfeb;
+  cursor:pointer;
+  transition:.14s;
+}
+.dance-pill:hover{
+  background:var(--card-hi);
+  border-color:#4b5d76;
+}
+.dance-pill.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  color:#ffb482;
+}
+.dance-note{
+  margin-top:9px;
+  padding:8px 11px;
+  border-radius:9px;
+  background:rgba(52,199,123,.10);
+  border:1px solid var(--ok-bd);
+  color:#9ef5c5;
+  font-size:12.5px;
+  line-height:1.4;
+}
+
+@media(max-width:600px){
+  main{padding:12px 10px 36px}
+  .topbar{padding:14px 12px}
+  .brand h1{font-size:21px}
+  .panel{padding:14px 12px}
+  .pill{flex:1 1 100%;min-height:46px;text-align:left}
+  .prompt-actions .btn{width:100%;min-height:50px}
+  .prompt-meta{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Generator Promptow Animacji <span>Grok Imagine</span></h1>
+      <p>Od 1 do 3 zdjec - plynna animacja ze sztywnym zachowaniem postaci, bez poprawiania czegokolwiek</p>
+    </div>
+    <div class="offline-pill"><span class="dot"></span> 100% lokalnie - zero wysylania zdjec</div>
+  </div>
+</header>
+
+<main>
+  <div class="layout">
+    <!-- LEWA KOLUMNA -->
+    <div>
+      <!-- KROK 1: ZDJECIA -->
+      <section class="panel" id="panel-photos">
+        <div class="panel-head">
+          <h2><span class="step-num">1</span> Wczytaj od 1 do 3 zdjec</h2>
+          <span class="badge b-idle" id="mode-badge">Tryb: szablon (1 zdjecie)</span>
+        </div>
+
+        <div class="hint-bar">
+          <span><b>Jak dodac:</b> kliknij przycisk w slocie, przeciagnij plik albo nacisnij <b>Ctrl+V</b> (wklei w pierwszy wolny slot).</span>
+          <button type="button" class="btn sec sm" id="btn-clear-all">Wyczysc wszystko</button>
+        </div>
+
+        <div class="slots-grid" id="slots-grid">
+          <!-- Slot 0 -->
+          <div class="slot-card" data-slot="0" id="slot-0">
+            <div class="slot-head">
+              <div class="slot-title">Zdjecie 1 <span class="slot-opt">(glowne)</span></div>
+              <div class="slot-actions">
+                <button type="button" class="icon-btn" id="move-l-0" title="Przesun w lewo" disabled>&lt;</button>
+                <button type="button" class="icon-btn" id="move-r-0" title="Przesun w prawo" disabled>&gt;</button>
+                <button type="button" class="icon-btn del" id="del-0" title="Usun zdjecie" disabled>X</button>
+              </div>
+            </div>
+            <div class="slot-thumb" id="thumb-0">
+              <div class="slot-empty-txt">Brak zdjecia<br>Przeciagnij lub wybierz</div>
+            </div>
+            <input type="file" accept="image/*" id="file-0" class="file-hidden">
+            <label for="file-0" class="btn sec slot-pick" id="pick-0">Wybierz Zdjecie 1</label>
+            <div class="slot-meta hidden" id="meta-0"></div>
+            <input type="text" class="slot-input" id="desc-0" placeholder="Opcjonalny opis sceny (np. las i skaly)">
+          </div>
+
+          <!-- Slot 1 -->
+          <div class="slot-card" data-slot="1" id="slot-1">
+            <div class="slot-head">
+              <div class="slot-title">Zdjecie 2 <span class="slot-opt">(opcjonalne)</span></div>
+              <div class="slot-actions">
+                <button type="button" class="icon-btn" id="move-l-1" title="Przesun w lewo" disabled>&lt;</button>
+                <button type="button" class="icon-btn" id="move-r-1" title="Przesun w prawo" disabled>&gt;</button>
+                <button type="button" class="icon-btn del" id="del-1" title="Usun zdjecie" disabled>X</button>
+              </div>
+            </div>
+            <div class="slot-thumb" id="thumb-1">
+              <div class="slot-empty-txt">Opcjonalne 2. ujecie<br>Przeciagnij lub wybierz</div>
+            </div>
+            <input type="file" accept="image/*" id="file-1" class="file-hidden">
+            <label for="file-1" class="btn sec slot-pick" id="pick-1">Wybierz Zdjecie 2</label>
+            <div class="slot-meta hidden" id="meta-1"></div>
+            <input type="text" class="slot-input" id="desc-1" placeholder="Opcjonalny opis sceny (np. ulica w miescie)">
+          </div>
+
+          <!-- Slot 2 -->
+          <div class="slot-card" data-slot="2" id="slot-2">
+            <div class="slot-head">
+              <div class="slot-title">Zdjecie 3 <span class="slot-opt">(opcjonalne)</span></div>
+              <div class="slot-actions">
+                <button type="button" class="icon-btn" id="move-l-2" title="Przesun w lewo" disabled>&lt;</button>
+                <button type="button" class="icon-btn" id="move-r-2" title="Przesun w prawo" disabled>&gt;</button>
+                <button type="button" class="icon-btn del" id="del-2" title="Usun zdjecie" disabled>X</button>
+              </div>
+            </div>
+            <div class="slot-thumb" id="thumb-2">
+              <div class="slot-empty-txt">Opcjonalne 3. ujecie<br>Przeciagnij lub wybierz</div>
+            </div>
+            <input type="file" accept="image/*" id="file-2" class="file-hidden">
+            <label for="file-2" class="btn sec slot-pick" id="pick-2">Wybierz Zdjecie 3</label>
+            <div class="slot-meta hidden" id="meta-2"></div>
+            <input type="text" class="slot-input" id="desc-2" placeholder="Opcjonalny opis sceny (np. ogrod / plaza)">
+          </div>
+        </div>
+
+        <div class="warn-banner hidden" id="orient-warn"></div>
+      </section>
+
+      <!-- KROK 2: ZELAZNA BLOKADA POSTACI -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">2</span> Zelazna blokada postaci</h2>
+          <span class="badge b-ok">Zalecane: wszystkie WL</span>
+        </div>
+
+        <div class="lock-box">
+          <div class="lock-head">
+            <span class="lock-title">100% wiernosci oryginalnych osob i zdjecia</span>
+          </div>
+          <div class="chk-list">
+            <label class="chk">
+              <input type="checkbox" id="chk-lock-people" checked>
+              <div class="chk-body">
+                <span class="chk-main">Nie poprawiaj ani nie zmieniaj niczego w postaciach</span>
+                <span class="chk-sub">Blokuje retusz twarzy, zmiane rysow, wlosow, sylwetki, ubran i pozycji startowej. Postacie zostaja w 100% takie same jak na zdjeciach.</span>
+              </div>
+            </label>
+            <label class="chk">
+              <input type="checkbox" id="chk-keep-look" checked>
+              <div class="chk-body">
+                <span class="chk-main">Zachowaj oryginalny wyglad zdjecia (bez upiekszania i filtrow AI)</span>
+                <span class="chk-sub">Zero sztucznego HDR, zero wygladzania skory, zero zmiany swiatla, kolorow ani klimatu B&amp;W / starej odbitki.</span>
+              </div>
+            </label>
+            <label class="chk">
+              <input type="checkbox" id="chk-anti-glitch" checked>
+              <div class="chk-body">
+                <span class="chk-main">Blokada artefaktow (bez znieksztalcen, resetu pozy, biegania bokiem i wariujacych aut)</span>
+                <span class="chk-sub">Chroni przed wyginaniem konczyn, naglym przeskokiem ciala w polowie klipu oraz chaotycznym ruchem pojazdow.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- KROK 3: RUCH, KLIMAT, KAMERA I PRZEJSCIE -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">3</span> Ruch, klimat i praca kamery</h2>
+        </div>
+
+        <!-- Tryb ruchu postaci -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>Tryb ruchu postaci</span></div>
+          <div class="card-grid-3" id="motion-group">
+            <button type="button" class="choice-card" data-motion="parallax">
+              <div class="choice-name">Czysty paralaks 3D</div>
+              <div class="choice-desc">Postacie nieruchome (100% wiernosci). Tylko plynna glebia 3D i ruch kamery - zero ryzyka znieksztalcen.</div>
+            </button>
+            <button type="button" class="choice-card active" data-motion="micro">
+              <div class="choice-name">Zywa fotografia <span class="choice-tag">Domyslny</span></div>
+              <div class="choice-desc">Subtelny mikro-ruch w miejscu: lekkie oddychanie, mrugniecie, lekki ruch glowy, delikatny wiatr. Zero chodzenia.</div>
+            </button>
+            <button type="button" class="choice-card" data-motion="gentle">
+              <div class="choice-name">Spokojny gest</div>
+              <div class="choice-desc">Powolny, kontrolowany gest w miejscu (obrot glowy, przyjazne pomachanie lub lekkie przytulenie) bez biegania.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Klimat / charakter animacji -->
+        <div class="ctrl-group">
+          <div class="ctrl-title">
+            <span>Klimat / charakter animacji</span>
+            <span class="badge b-accent" id="mood-badge">Normalne</span>
+          </div>
+          <div class="card-grid-6" id="mood-group">
+            <button type="button" class="choice-card active" data-mood="normal">
+              <div class="choice-name">Normalne</div>
+              <div class="choice-desc">Naturalny, codzienny, spokojny rytm i autentyczny nastroj zdjecia.</div>
+            </button>
+            <button type="button" class="choice-card" data-mood="amusing">
+              <div class="choice-name">Zabawne</div>
+              <div class="choice-desc">Lekki, pogodny klimat, figlarny rytm kamery i cieply humor bez karykatury.</div>
+            </button>
+            <button type="button" class="choice-card" data-mood="funny">
+              <div class="choice-name">Smieszne</div>
+              <div class="choice-desc">Wesoly, zartobliwy ton i zabawny, realistyczny akcent sytuacyjny bez krzywienia twarzy.</div>
+            </button>
+            <button type="button" class="choice-card" data-mood="comedy">
+              <div class="choice-name">Komedia</div>
+              <div class="choice-desc">Lekka komedia sytuacyjna, filmowy dowcip wizualny i komediowe wyczucie tempa.</div>
+            </button>
+            <button type="button" class="choice-card" data-mood="serious">
+              <div class="choice-name">Powazne</div>
+              <div class="choice-desc">Stonowany, refleksyjny ton filmowy, zrownowazony i niespieszny ruch.</div>
+            </button>
+            <button type="button" class="choice-card" data-mood="dignified">
+              <div class="choice-name">Dostojne</div>
+              <div class="choice-desc">Uroczysty, elegancki, podniosly charakter, majestatyczny i szlachetny spokoj.</div>
+            </button>
+          </div>
+        </div>
+
+
+        <!-- Tance (opcjonalnie) -->
+        <div class="ctrl-group">
+          <div class="ctrl-title">
+            <span>Tance (opcjonalnie - 14 stylow)</span>
+            <span class="badge b-idle" id="dance-badge">Bez tanca</span>
+          </div>
+          <div class="dance-pills" id="dance-group">
+            <button type="button" class="dance-pill active" data-dance="none">Bez tanca</button>
+            <button type="button" class="dance-pill" data-dance="waltz">Walc</button>
+            <button type="button" class="dance-pill" data-dance="tango">Tango</button>
+            <button type="button" class="dance-pill" data-dance="foxtrot">Fokstrot</button>
+            <button type="button" class="dance-pill" data-dance="swing">Swing</button>
+            <button type="button" class="dance-pill" data-dance="rocknroll">Rock'n'Roll</button>
+            <button type="button" class="dance-pill" data-dance="twist">Twist</button>
+            <button type="button" class="dance-pill" data-dance="disco">Disco</button>
+            <button type="button" class="dance-pill" data-dance="salsa">Salsa</button>
+            <button type="button" class="dance-pill" data-dance="chacha">Cha-cha / Rumba</button>
+            <button type="button" class="dance-pill" data-dance="polonez">Polonez</button>
+            <button type="button" class="dance-pill" data-dance="oberek">Oberek / Ludowy</button>
+            <button type="button" class="dance-pill" data-dance="zorba">Zorba (Sirtaki)</button>
+            <button type="button" class="dance-pill" data-dance="wedding">Biesiadny / Weselny</button>
+            <button type="button" class="dance-pill" data-dance="slow">Przytulaniec (Slow)</button>
+          </div>
+          <div class="dance-note hidden" id="dance-note"></div>
+        </div>
+
+        <!-- Ruch kamery -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>Ruch kamery</span></div>
+          <div class="pills" id="camera-group">
+            <button type="button" class="pill active" data-camera="pushin">Powolny najazd (Slow push-in)</button>
+            <button type="button" class="pill" data-camera="pan">Delikatna panorama w bok (Gentle pan)</button>
+            <button type="button" class="pill" data-camera="drift">Plynny paralaks 3D (Subtle drift)</button>
+            <button type="button" class="pill" data-camera="static">Statyczna kamera (Static)</button>
+          </div>
+        </div>
+
+        <!-- Tempo -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>Tempo animacji</span></div>
+          <div class="pills" id="pace-group">
+            <button type="button" class="pill active" data-pace="calm">Spokojne i plynne (zalecane)</button>
+            <button type="button" class="pill" data-pace="very_slow">Bardzo wolne (nostalgiczne)</button>
+            <button type="button" class="pill" data-pace="lively">Lekko zywsze</button>
+          </div>
+        </div>
+
+        <!-- Ruch tla -->
+        <div class="ctrl-group">
+          <div class="ctrl-title"><span>Ruch tla</span></div>
+          <div class="pills" id="bg-group">
+            <button type="button" class="pill active" data-bg="wind">Subtelny wiatr i swiatlo w tle</button>
+            <button type="button" class="pill" data-bg="still">Nieruchome tlo (czysty paralaks)</button>
+          </div>
+        </div>
+
+        <!-- Przejscie miedzy zdjeciami (2-3 zdjecia) -->
+        <div class="ctrl-group hidden" id="transition-section">
+          <div class="trans-panel">
+            <div class="ctrl-title">
+              <span>Przejscie miedzy zdjeciami</span>
+              <span class="badge b-ok" id="trans-count-badge">Aktywne: 2 zdjecia</span>
+            </div>
+            <div class="pills" id="transition-group">
+              <button type="button" class="pill active" data-trans="push_through">Plynny najazd przez otoczenie (jak na filmie)</button>
+              <button type="button" class="pill" data-trans="crossfade">Miekki kinowy przenik (Smooth crossfade)</button>
+              <button type="button" class="pill" data-trans="seamless_pan">Plynna panorama laczaca ujecia (Seamless pan)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PRAWA KOLUMNA: WYNIK -->
+    <div>
+      <section class="panel" id="panel-output">
+        <div class="panel-head">
+          <h2><span class="step-num">4</span> Gotowy prompt dla Grok Imagine</h2>
+          <div class="pills" id="lang-group">
+            <button type="button" class="pill active" data-lang="en">Angielski (najlepszy dla Grok Imagine)</button>
+            <button type="button" class="pill" data-lang="pl">Polski</button>
+          </div>
+        </div>
+
+        <div class="ctrl-title"><span>Co zawiera prompt</span></div>
+        <ul class="summary-list" id="summary-list"></ul>
+
+        <div class="ctrl-title">
+          <span>Jeden ciagly blok do skopiowania (1 klik)</span>
+        </div>
+        <textarea class="prompt-box" id="prompt-output" readonly spellcheck="false"></textarea>
+
+        <div class="prompt-actions">
+          <button type="button" class="btn big" id="btn-copy">Kopiuj caly prompt</button>
+          <button type="button" class="btn sec big" id="btn-save">Zapisz prompt (.txt)</button>
+          <span class="prompt-meta" id="prompt-stats">0 znakow</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast">Skopiowano!</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var slots = [null, null, null];
+  var state = {
+    lockPeople: true,
+    keepLook: true,
+    antiGlitch: true,
+    motion: "micro",
+    mood: "normal",
+    dance: "none",
+    camera: "pushin",
+    pace: "calm",
+    bg: "wind",
+    transition: "push_through",
+    lang: "en"
+  };
+
+  var toastTimer = null;
+
+  function $(id){ return document.getElementById(id); }
+
+  function showToast(msg){
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+
+  function detectAspect(w, h){
+    var r = w / h;
+    var orient = Math.abs(w - h) < Math.min(w, h) * 0.08 ? "kwadrat" : (w > h ? "poziom" : "pion");
+    var known = [
+      { label: "16:9", val: 16/9 },
+      { label: "9:16", val: 9/16 },
+      { label: "3:2", val: 3/2 },
+      { label: "2:3", val: 2/3 },
+      { label: "4:3", val: 4/3 },
+      { label: "3:4", val: 3/4 },
+      { label: "1:1", val: 1 }
+    ];
+    var best = known[0], bestDiff = 999;
+    for(var i = 0; i < known.length; i++){
+      var d = Math.abs(r - known[i].val);
+      if(d < bestDiff){ bestDiff = d; best = known[i]; }
+    }
+    var ratioText = bestDiff < 0.14 ? best.label : (w > h ? r.toFixed(2) + ":1" : "1:" + (1/r).toFixed(2));
+    return { ratio: ratioText, orient: orient };
+  }
+
+  function analyzeImageCanvas(img){
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    var asp = detectAspect(w, h);
+
+    var maxSide = 160;
+    var scale = Math.min(1, maxSide / Math.max(w, h));
+    var cw = Math.max(16, Math.round(w * scale));
+    var ch = Math.max(16, Math.round(h * scale));
+
+    var canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch;
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, cw, ch);
+    var data = ctx.getImageData(0, 0, cw, ch).data;
+
+    var count = cw * ch;
+    var sumLuma = 0, sumSat = 0, sumWarm = 0, sumLumaSq = 0;
+    for(var i = 0; i < data.length; i += 4){
+      var r = data[i], g = data[i+1], b = data[i+2];
+      var luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      var maxC = Math.max(r, g, b);
+      var minC = Math.min(r, g, b);
+      var sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+      sumLuma += luma;
+      sumLumaSq += luma * luma;
+      sumSat += sat;
+      sumWarm += (r - b);
+    }
+
+    var avgLuma = sumLuma / count;
+    var stdLuma = Math.sqrt(Math.max(0, (sumLumaSq / count) - avgLuma * avgLuma));
+    var avgSat = sumSat / count;
+    var avgWarm = sumWarm / count;
+
+    var lightCode = "cloudy";
+    var lightPl = "pochmurno / miekkie swiatlo";
+    var lightEn = "soft natural overcast daylight";
+
+    if(avgSat < 0.065){
+      lightCode = "bw";
+      lightPl = "czarno-biale (B&W)";
+      lightEn = "original black-and-white photographic tones";
+    } else if(avgSat < 0.17 && avgWarm > 10){
+      lightCode = "vintage";
+      lightPl = "vintage / stara odbitka";
+      lightEn = "original vintage warm film palette";
+    } else if(avgLuma < 64){
+      lightCode = "night";
+      lightPl = "noc / bardzo ciemne swiatlo";
+      lightEn = "original dark night lighting";
+    } else if(avgWarm > 24 && avgLuma < 155){
+      lightCode = "evening";
+      lightPl = "cieply wieczor / zlota godzina";
+      lightEn = "original warm evening light";
+    } else if(avgLuma > 135 && stdLuma > 46){
+      lightCode = "sunny";
+      lightPl = "sloneczny dzien";
+      lightEn = "original bright sunny daylight";
+    }
+
+    return {
+      width: w,
+      height: h,
+      ratio: asp.ratio,
+      orient: asp.orient,
+      lightCode: lightCode,
+      lightPl: lightPl,
+      lightEn: lightEn
+    };
+  }
+
+  function loadFileIntoSlot(idx, file){
+    if(!file || !file.type || file.type.indexOf("image/") !== 0){
+      showToast("Wybierz plik graficzny (JPG, PNG, WebP).");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      var dataUrl = ev.target.result;
+      var img = new Image();
+      img.onload = function(){
+        var info = analyzeImageCanvas(img);
+        var prevDesc = $("desc-" + idx).value || "";
+        slots[idx] = {
+          name: file.name || ("Zdjecie_" + (idx + 1)),
+          dataUrl: dataUrl,
+          desc: prevDesc,
+          info: info
+        };
+        renderSlots();
+        updateAll();
+        showToast("Wczytano Zdjecie " + (idx + 1));
+      };
+      img.onerror = function(){
+        showToast("Nie udalo sie odczytac obrazu.");
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function getActiveSlots(){
+    var res = [];
+    for(var i = 0; i < 3; i++){
+      if(slots[i]){
+        slots[i].desc = ($("desc-" + i).value || "").trim();
+        res.push({ slotIdx: i, item: slots[i] });
+      }
+    }
+    return res;
+  }
+
+  function swapSlots(a, b){
+    var tmp = slots[a];
+    slots[a] = slots[b];
+    slots[b] = tmp;
+
+    var da = $("desc-" + a).value;
+    var db = $("desc-" + b).value;
+    $("desc-" + a).value = db;
+    $("desc-" + b).value = da;
+    if(slots[a]) slots[a].desc = db;
+    if(slots[b]) slots[b].desc = da;
+
+    renderSlots();
+    updateAll();
+  }
+
+  function removeSlot(idx){
+    slots[idx] = null;
+    $("file-" + idx).value = "";
+    $("desc-" + idx).value = "";
+    renderSlots();
+    updateAll();
+  }
+
+  function renderSlots(){
+    var activeCount = 0;
+    for(var c = 0; c < 3; c++) if(slots[c]) activeCount++;
+
+    for(var i = 0; i < 3; i++){
+      var card = $("slot-" + i);
+      var thumb = $("thumb-" + i);
+      var meta = $("meta-" + i);
+      var pick = $("pick-" + i);
+      var delBtn = $("del-" + i);
+      var ml = $("move-l-" + i);
+      var mr = $("move-r-" + i);
+
+      if(slots[i]){
+        var s = slots[i];
+        card.classList.add("filled");
+        thumb.innerHTML = "";
+        var imgEl = document.createElement("img");
+        imgEl.src = s.dataUrl;
+        imgEl.alt = "Podglad zdjecia " + (i + 1);
+        thumb.appendChild(imgEl);
+
+        meta.classList.remove("hidden");
+        meta.innerHTML =
+          "<span><b>" + s.info.width + "x" + s.info.height + " px</b> (" + s.info.ratio + ", " + s.info.orient + ")</span>" +
+          "<span>Swiatlo: <b>" + s.info.lightPl + "</b></span>";
+
+        pick.textContent = "Zmien Zdjecie " + (i + 1);
+        delBtn.disabled = false;
+        ml.disabled = !(activeCount >= 2 && i > 0);
+        mr.disabled = !(activeCount >= 2 && i < 2);
+      } else {
+        card.classList.remove("filled");
+        thumb.innerHTML = '<div class="slot-empty-txt">' +
+          (i === 0 ? "Brak zdjecia<br>Przeciagnij lub wybierz" : "Opcjonalne " + (i + 1) + ". ujecie<br>Przeciagnij lub wybierz") +
+          "</div>";
+        meta.classList.add("hidden");
+        meta.innerHTML = "";
+        pick.textContent = "Wybierz Zdjecie " + (i + 1);
+        delBtn.disabled = true;
+        ml.disabled = true;
+        mr.disabled = true;
+      }
+    }
+  }
+
+  function checkOrientationWarning(active){
+    var warnEl = $("orient-warn");
+    if(active.length < 2){
+      warnEl.classList.add("hidden");
+      warnEl.innerHTML = "";
+      return;
+    }
+    var hasHoriz = false, hasVert = false;
+    var details = [];
+    for(var i = 0; i < active.length; i++){
+      var inf = active[i].item.info;
+      if(inf.orient === "poziom") hasHoriz = true;
+      if(inf.orient === "pion") hasVert = true;
+      details.push("Zdjecie " + (i + 1) + ": " + inf.orient + " (" + inf.ratio + ")");
+    }
+    if(hasHoriz && hasVert){
+      warnEl.classList.remove("hidden");
+      warnEl.innerHTML = "<b>Uwaga na rozne proporcje zdjec:</b> " + details.join(" | ") +
+        ". Mieszanie kadru poziomego z pionowym moze spowodowac przycinanie w Grok Imagine. Najlepiej uzyc zdjec w tej samej orientacji.";
+    } else {
+      warnEl.classList.add("hidden");
+      warnEl.innerHTML = "";
+    }
+  }
+
+  var MOOD_LABELS = {
+    normal: "Normalne",
+    amusing: "Zabawne",
+    funny: "Smieszne",
+    comedy: "Komedia",
+    serious: "Powazne",
+    dignified: "Dostojne"
+  };
+
+
+  var DANCE_DATA = {
+    none: { label: "Bez tanca", en: "", pl: "" },
+    waltz: {
+      label: "Walc",
+      en: "an elegant, smooth waltz with gentle rhythmic swaying and graceful controlled turns",
+      pl: "elegancki, plynny walc ze spokojnym kolysaniem i gracja w kontrolowanych obrotach"
+    },
+    tango: {
+      label: "Tango",
+      en: "a classy, expressive tango with poised posture and smooth coordinated steps",
+      pl: "wyraziste, pelne klasy tango ze zgranym krokiem i elegancka postawa"
+    },
+    foxtrot: {
+      label: "Fokstrot",
+      en: "a classic, soft foxtrot (slowfox) with graceful, unhurried gliding steps",
+      pl: "klasyczny, miekki fokstrot (slowfox) z lekkim, plynacym krokiem i gracja"
+    },
+    swing: {
+      label: "Swing",
+      en: "a rhythmic, joyful swing / lindy hop with light, bouncy, controlled steps",
+      pl: "rytmiczny, radosny swing / lindy hop z lekkimi, kontrolowanymi krokami"
+    },
+    rocknroll: {
+      label: "Rock'n'Roll",
+      en: "an upbeat, cheerful retro rock'n'roll dance with light, fun, controlled footwork",
+      pl: "energiczny, wesoly rock'n'roll w stylu retro z lekkimi, kontrolowanymi krokami"
+    },
+    twist: {
+      label: "Twist",
+      en: "a playful 1960s twist dance in place with rhythmic hip and shoulder swivels",
+      pl: "zabawny twist z lat 60. w miejscu z rytmicznymi skretami bioder i ramion"
+    },
+    disco: {
+      label: "Disco",
+      en: "a fun 1970s/1980s disco dance with smooth groove and friendly rhythmic hand gestures",
+      pl: "taneczne disco z lat 70./80. z plynnym rytmem i przyjaznymi gestami dloni"
+    },
+    salsa: {
+      label: "Salsa",
+      en: "a sunny, rhythmic salsa / Latin dance with smooth hip motion and coordinated steps",
+      pl: "sloneczna, rytmiczna salsa / taniec latynoski z plynnym rytmem i zgranym krokiem"
+    },
+    chacha: {
+      label: "Cha-cha / Rumba",
+      en: "a sensual, elegant cha-cha / rumba with refined, smooth, controlled steps",
+      pl: "zmyslowy, elegancki krok cha-cha / rumby w spokojnym, kontrolowanym rytmie"
+    },
+    polonez: {
+      label: "Polonez",
+      en: "a stately, solemn Polish polonez with dignified, unhurried ceremonial walking steps",
+      pl: "dostojny, uroczysty polski polonez ze spokojnym, eleganckim krokiem marszowym"
+    },
+    oberek: {
+      label: "Oberek / Ludowy",
+      en: "a joyful Polish folk dance / oberek with cheerful rhythmic turns and light folk steps",
+      pl: "radosny polski taniec ludowy / oberek z pogodnymi, rytmicznymi obrotami"
+    },
+    zorba: {
+      label: "Zorba (Sirtaki)",
+      en: "a Greek Zorba (Sirtaki) dance with coordinated rhythmic steps and arms resting warmly on shoulders",
+      pl: "grecki taniec Zorba (Sirtaki) ze zgranym rytmicznym krokiem i ramionami na barkach"
+    },
+    wedding: {
+      label: "Biesiadny / Weselny",
+      en: "a relaxed, joyful wedding / party dance in a couple or group with cheerful rhythmic swaying",
+      pl: "swobodny, radosny taniec weselny / biesiadny w parze lub grupie z pogodnym kolysaniem"
+    },
+    slow: {
+      label: "Przytulaniec (Slow)",
+      en: "a very calm, close, romantic slow dance with gentle swaying together in place",
+      pl: "bardzo spokojny, bliski, romantyczny taniec wolny (przytulaniec) z delikatnym kolysaniem w miejscu"
+    }
+  };
+
+  var MOTION_LABELS = {
+    parallax: "Czysty paralaks 3D (postacie nieruchome)",
+    micro: "Zywa fotografia (mikro-ruch w miejscu)",
+    gentle: "Spokojny gest (kontrolowany ruch w miejscu)"
+  };
+
+  var CAMERA_LABELS = {
+    pushin: "Powolny najazd (Slow push-in)",
+    pan: "Delikatna panorama w bok (Gentle pan)",
+    drift: "Plynny paralaks 3D (Subtle drift)",
+    static: "Statyczna kamera (Static)"
+  };
+
+  var PACE_LABELS = {
+    calm: "Spokojne i plynne",
+    very_slow: "Bardzo wolne (nostalgiczne)",
+    lively: "Lekko zywsze"
+  };
+
+  var BG_LABELS = {
+    wind: "Subtelny wiatr i swiatlo w tle",
+    still: "Nieruchome tlo (czysty paralaks)"
+  };
+
+  var TRANS_LABELS = {
+    push_through: "Plynny najazd przez otoczenie",
+    crossfade: "Miekki kinowy przenik (crossfade)",
+    seamless_pan: "Plynna panorama laczaca ujecia"
+  };
+
+  function buildPromptEN(active){
+    var count = active.length;
+    var parts = [];
+
+    // 1. Core task & sequence
+    if(count <= 1){
+      var s0 = count === 1 ? active[0].item : null;
+      var desc0 = s0 && s0.desc ? " (" + s0.desc + ")" : "";
+      parts.push("Animate the reference photograph" + desc0 + " into a smooth, realistic, faithful video clip.");
+    } else {
+      var seq = [];
+      for(var i = 0; i < count; i++){
+        var d = active[i].item.desc;
+        seq.push("Photo " + (i + 1) + (d ? " (" + d + ")" : ""));
+      }
+      parts.push("Create a single smooth, seamless video sequence connecting " + count + " reference photos in order: " + seq.join(" -> ") + ".");
+    }
+
+    // 2. Ironclad character lock
+    if(state.lockPeople){
+      parts.push("STRICT CHARACTER PRESERVATION: keep every person 100% identical to the reference photo(s) - exact same faces, facial features, expressions, hairstyles, body proportions, outfits, accessories, and starting positions. Do not retouch, beautify, restyle, alter, morph, or replace any person.");
+    }
+
+    // 3. Original photographic look + detected light
+    if(state.keepLook){
+      var lightHints = [];
+      for(var j = 0; j < count; j++){
+        var le = active[j].item.info.lightEn;
+        if(lightHints.indexOf(le) === -1) lightHints.push(le);
+      }
+      var lightStr = lightHints.length > 0 ? " Preserve " + lightHints.join(" and ") + "." : "";
+      parts.push("ORIGINAL PHOTOGRAPHIC LOOK: keep the exact original lighting, color palette, contrast, and photographic texture of the source image(s) with zero AI filters, zero artificial HDR, and zero skin smoothing." + lightStr);
+    }
+
+    // 4. Character motion mode + Dance
+    if(state.dance !== "none"){
+      var dInfoEn = DANCE_DATA[state.dance];
+      parts.push("DANCE & CHARACTER MOTION: the people dance " + dInfoEn.en + ", smiling naturally with warm friendly gestures. Strictly keep their 100% exact original faces, hairstyles, outfits, and body proportions from the reference photo (no costume changes, no altering any person). Smooth, controlled rhythmic movement only - strictly NO lip-sync singing, NO side-running, NO warped limbs, and NO extra arms, hands, or legs.");
+    } else if(state.motion === "parallax"){
+      parts.push("CHARACTER MOTION: keep all people completely still in their exact original poses as true 3D depth-parallax living photographs, creating natural spatial depth strictly through camera movement for 100% fidelity.");
+    } else if(state.motion === "micro"){
+      parts.push("CHARACTER MOTION: ultra-subtle, natural micro-movement in place only - gentle breathing, natural eye blinks, tiny relaxed head micro-motion, and very light breeze in hair or fabric. Keep every person anchored in their exact spot with no walking, no running, and no sudden turns.");
+    } else {
+      parts.push("CHARACTER MOTION: calm, slow, controlled gesture in place - a gentle turn of the head toward the camera, a warm friendly wave, or a light natural lean/embrace while staying anchored in place. No walking across the frame, no running, and no wide arm swings.");
+    }
+
+    // 5. Mood / atmosphere
+    if(state.mood === "normal"){
+      parts.push("MOOD & TONE: natural, authentic everyday rhythm and genuine atmosphere true to the photograph, with zero exaggeration or artificial stylization.");
+    } else if(state.mood === "amusing"){
+      parts.push("MOOD & TONE: lighthearted, cheerful, amusing mood with a subtle playful camera timing and warm friendly charm, while keeping all faces completely natural with zero caricature or distortion.");
+    } else if(state.mood === "funny"){
+      parts.push("MOOD & TONE: clearly upbeat, funny, witty tone with clever comedic camera timing or a lighthearted, realistic playful detail in the surroundings, while strictly keeping every person's real face and look unchanged with zero exaggerated grimaces.");
+    } else if(state.mood === "comedy"){
+      var multiContrast = count >= 2 ? " and a playful visual contrast between consecutive shots (" + (count === 2 ? "Photo 1 -> Photo 2" : "Photo 1 -> Photo 2 -> Photo 3") + ")" : "";
+      parts.push("MOOD & TONE: light situational comedy and visual film wit - crisp comedic pacing, a subtle realistic visual gag in the environment" + multiContrast + ", while keeping all people 100% faithful with zero caricature and zero body distortion.");
+    } else if(state.mood === "serious"){
+      parts.push("MOOD & TONE: calm, serious, thoughtful cinematic tone with composed, unhurried framing and quiet, restrained emotional weight.");
+    } else if(state.mood === "dignified"){
+      parts.push("MOOD & TONE: solemn, elegant, dignified, and stately cinematic character - majestic unhurried camera poise, noble stillness, and refined visual gravity.");
+    }
+
+    // 6. Camera & Pace
+    var camMap = {
+      pushin: "slow, steady forward push-in camera movement with clean 3D depth parallax",
+      pan: "gentle, smooth horizontal pan across the scene with natural parallax",
+      drift: "fluid, subtle 3D parallax camera drift giving quiet spatial depth",
+      static: "completely static, locked-off tripod camera with zero camera shake"
+    };
+    var paceMap = {
+      calm: "calm, smooth, steady pacing",
+      very_slow: "very slow, unhurried, nostalgic pacing",
+      lively: "slightly livelier yet fully controlled and smooth pacing"
+    };
+    parts.push("CAMERA & PACING: " + camMap[state.camera] + ", " + paceMap[state.pace] + ".");
+
+    // 7. Background motion
+    if(state.bg === "wind"){
+      parts.push("BACKGROUND: subtle natural breeze in leaves, grass, water, or sky and gentle organic light shimmer in the background.");
+    } else {
+      parts.push("BACKGROUND: keep the background completely still except for clean 3D camera parallax.");
+    }
+
+    // 8. Multi-photo transitions
+    if(count >= 2){
+      var transDesc = "";
+      if(state.transition === "push_through"){
+        transDesc = "continuous slow forward camera push-in through the environment that softly blends the surroundings of each photo into the next without ever morphing or warping people's faces";
+      } else if(state.transition === "crossfade"){
+        transDesc = "clean, gentle cinematic smooth crossfade between shots with zero face morphing";
+      } else {
+        transDesc = "seamless gentle sideways camera pan connecting one scene smoothly into the next without distorting characters";
+      }
+      var shotsLine = [];
+      for(var k = 0; k < count; k++){
+        var dText = active[k].item.desc ? " (" + active[k].item.desc + ")" : "";
+        shotsLine.push("Shot " + (k + 1) + " = Photo " + (k + 1) + dText);
+      }
+      parts.push("TRANSITIONS (" + shotsLine.join("; ") + "): connect the shots using a " + transDesc + ". Give each photo calm breathing room before transitioning.");
+    }
+
+    // 9. Anti-glitch
+    if(state.antiGlitch){
+      parts.push("STABILITY & QUALITY: strictly avoid warped limbs, extra fingers, pose resets or mid-clip glitches, sideways running, chaotic vehicles or machines, flicker, or sudden jumps. Keep motion coherent and physically natural from first frame to last.");
+    }
+
+    return parts.join(" ");
+  }
+
+  function buildPromptPL(active){
+    var count = active.length;
+    var parts = [];
+
+    if(count <= 1){
+      var s0 = count === 1 ? active[0].item : null;
+      var desc0 = s0 && s0.desc ? " (" + s0.desc + ")" : "";
+      parts.push("Zanimuj zdjecie referencyjne" + desc0 + " w plynny, realistyczny i wierny klip wideo.");
+    } else {
+      var seq = [];
+      for(var i = 0; i < count; i++){
+        var d = active[i].item.desc;
+        seq.push("Zdjecie " + (i + 1) + (d ? " (" + d + ")" : ""));
+      }
+      parts.push("Stworz jedna plynna, spojna sekwencje wideo laczaca " + count + " zdjecia referencyjne po kolei: " + seq.join(" -> ") + ".");
+    }
+
+    if(state.lockPeople){
+      parts.push("SCISLE ZACHOWANIE POSTACI: pozostaw kazda osobe w 100% identyczna jak na zdjeciu - dokladnie te same twarze, rysy, mimika, fryzury, sylwetki, ubrania i pozycje startowe. Nic nie poprawiaj, nie retuszuj, nie upiekszaj, nie zmieniaj stylu i nie podmieniaj zadnej postaci.");
+    }
+
+    if(state.keepLook){
+      var lightHints = [];
+      for(var j = 0; j < count; j++){
+        var lp = active[j].item.info.lightPl;
+        if(lightHints.indexOf(lp) === -1) lightHints.push(lp);
+      }
+      var lightStr = lightHints.length > 0 ? " Zachowaj oryginalny klimat: " + lightHints.join(" oraz ") + "." : "";
+      parts.push("ORYGINALNY WYGLAD ZDJECIA: zachowaj dokladnie oryginalne swiatlo, kolorystyke, kontrast i fakture fotografii - zero filtrow AI, zero sztucznego HDR i zero wygladzania skory." + lightStr);
+    }
+
+    if(state.dance !== "none"){
+      var dInfoPl = DANCE_DATA[state.dance];
+      parts.push("TANIEC I RUCH POSTACI: postacie tancza " + dInfoPl.pl + ", z pogodnym naturalnym usmiechem i przyjaznymi gestami. Zachowaj w 100% prawdziwe twarze, fryzury, oryginalne ubrania i sylwetki ze zdjecia (bez przebierania i bez zmieniania postaci). Plynny, kontrolowany rytm - ZERO spiewania do kamery (no lip-sync), ZERO biegania bokiem, ZERO wyginania konczyn i ZERO dodatkowych rak lub nog.");
+    } else if(state.motion === "parallax"){
+      parts.push("RUCH POSTACI: pozostaw wszystkie osoby calkowicie nieruchome w ich oryginalnych pozach jako czysty paralaks 3D, budujac przestrzen wylacznie plynnym ruchem kamery dla 100% wiernosci.");
+    } else if(state.motion === "micro"){
+      parts.push("RUCH POSTACI: bardzo subtelny, naturalny mikro-ruch w miejscu - delikatne oddychanie, naturalne mrugniecie, minimalny zrelaksowany ruch glowy i lekki powiew we wlosach lub ubraniu. Ciala zostaja zakotwiczone na swoich miejscach - zero chodzenia, zero biegania i zero gwaltownych obrotow.");
+    } else {
+      parts.push("RUCH POSTACI: spokojny, powolny i kontrolowany gest w miejscu - lagodny obrot glowy w strone kamery, przyjazne pomachanie lub lekkie naturalne przytulenie bez przemieszczania sie po kadrze, bez biegania i bez szerokiego wymachiwania rekoma.");
+    }
+
+    if(state.mood === "normal"){
+      parts.push("KLIMAT I CHARAKTER: normalny, naturalny, codzienny rytm i autentyczny nastroj zdjecia, bez przesady i bez sztucznej stylizacji.");
+    } else if(state.mood === "amusing"){
+      parts.push("KLIMAT I CHARAKTER: zabawny, lekki i pogodny klimat z subtelnym figlarnym wyczuciem pracy kamery i cieplym, zyczliwym humorem, przy pelnej naturalnosci twarzy (zero karykatury i zero deformacji).");
+    } else if(state.mood === "funny"){
+      parts.push("KLIMAT I CHARAKTER: wyraznie smieszny, wesoly i zartobliwy ton z komicznym wyczuciem momentu w ruchu kamery albo zabawnym, realistycznym akcentem sytuacyjnym w otoczeniu - przy 100% zachowaniu prawdziwego wygladu postaci i bez krzywienia twarzy.");
+    } else if(state.mood === "comedy"){
+      var multiContrast = count >= 2 ? " oraz zabawny kontrast miedzy kolejnymi ujeciami (" + (count === 2 ? "Zdjecie 1 -> Zdjecie 2" : "Zdjecie 1 -> Zdjecie 2 -> Zdjecie 3") + ")" : "";
+      parts.push("KLIMAT I CHARAKTER: lekka komedia sytuacyjna i filmowy dowcip wizualny - komediowe wyczucie tempa, drobny realistyczny gag w otoczeniu" + multiContrast + ", przy 100% wiernosci postaci, zero karykatury i zero znieksztalcania cial.");
+    } else if(state.mood === "serious"){
+      parts.push("KLIMAT I CHARAKTER: powazny, stonowany, spokojny i refleksyjny ton filmowy, zrownowazony niespieszny ruch kamery i powsciagliwy nastroj.");
+    } else if(state.mood === "dignified"){
+      parts.push("KLIMAT I CHARAKTER: dostojny, uroczysty, elegancki i podniosly charakter - majestatyczny, powolny ruch kamery, szlachetny spokoj i filmowa powaga chwili.");
+    }
+
+    var camMap = {
+      pushin: "powolny, plynny najazd kamery w przod z czystym paralaksem 3D",
+      pan: "delikatna, plynna panorama kamery w bok z naturalna glebia",
+      drift: "plynny, subtelny dryf kamery dajacy przestrzenny paralaks 3D",
+      static: "calkowicie statyczna kamera jak ze statywu, zero drgan"
+    };
+    var paceMap = {
+      calm: "spokojne i plynne tempo",
+      very_slow: "bardzo wolne, nostalgiczne tempo",
+      lively: "lekko zywsze, ale w pelni kontrolowane tempo"
+    };
+    parts.push("KAMERA I TEMPO: " + camMap[state.camera] + ", " + paceMap[state.pace] + ".");
+
+    if(state.bg === "wind"){
+      parts.push("TLO: subtelny wiatr w lisciach, trawie, wodzie lub chmurach oraz delikatna naturalna gra swiatla w tle.");
+    } else {
+      parts.push("TLO: nieruchome tlo - jedyny ruch wynika z czystego paralaksu 3D kamery.");
+    }
+
+    if(count >= 2){
+      var transDesc = "";
+      if(state.transition === "push_through"){
+        transDesc = "ciagly powolny najazd kamery w przod przez otoczenie, ktory miekko przenika tlo kolejnego zdjecia bez morforwania twarzy postaci";
+      } else if(state.transition === "crossfade"){
+        transDesc = "czysty, miekki kinowy przenik (crossfade) miedzy ujeciami bez morforwania twarzy";
+      } else {
+        transDesc = "plynna panorama kamery w bok laczaca kolejne ujecia bez znieksztalcania postaci";
+      }
+      var shotsLine = [];
+      for(var k = 0; k < count; k++){
+        var dText = active[k].item.desc ? " (" + active[k].item.desc + ")" : "";
+        shotsLine.push("Ujecie " + (k + 1) + " = Zdjecie " + (k + 1) + dText);
+      }
+      parts.push("PRZEJSCIA (" + shotsLine.join("; ") + "): polacz ujecia przez " + transDesc + ". Daj kazdemu zdjeciu spokojna chwile przed przejsciem.");
+    }
+
+    if(state.antiGlitch){
+      parts.push("STABILNOSC I JAKOSC: unikaj znieksztalconych konczyn, dodatkowych palcow, resetu pozy w polowie klipu, biegania bokiem, wariujacych pojazdow i maszyn, migotania oraz naglych przeskokow. Ruch ma byc spojny i naturalny od pierwszej do ostatniej klatki.");
+    }
+
+    return parts.join(" ");
+  }
+
+  function updateSummary(active){
+    var count = active.length;
+    var items = [];
+
+    if(count === 0){
+      items.push("<li><b>Zdjecia:</b> tryb szablonu (wczytaj 1, 2 lub 3 zdjecia - prompt dopasuje sie automatycznie).</li>");
+    } else if(count === 1){
+      items.push("<li><b>Tryb:</b> 1 zdjecie (" + active[0].item.info.ratio + ", " + active[0].item.info.lightPl + ").</li>");
+    } else {
+      items.push("<li><b>Tryb:</b> " + count + " zdjecia z przejsciem (" + TRANS_LABELS[state.transition] + ").</li>");
+    }
+
+    var locks = [];
+    if(state.lockPeople) locks.push("100% wiernosci postaci");
+    if(state.keepLook) locks.push("oryginalny wyglad bez filtrow AI");
+    if(state.antiGlitch) locks.push("blokada znieksztalcen i resetu pozy");
+    items.push("<li><b>Ochrona:</b> " + (locks.length ? locks.join(", ") : "wylaczona (uwaga: AI moze zmieniac postacie)") + ".</li>");
+
+    items.push("<li><b>Ruch postaci:</b> " + MOTION_LABELS[state.motion] + ".</li>");
+    items.push("<li><b>Klimat / charakter:</b> " + MOOD_LABELS[state.mood] + ".</li>");
+    if(state.dance !== "none"){ items.push("<li><b>Taniec:</b> " + DANCE_DATA[state.dance].label + " (bez spiewania, bez biegania bokiem, 100% wiernosci postaci).</li>"); }
+    items.push("<li><b>Kamera i tempo:</b> " + CAMERA_LABELS[state.camera] + " | " + PACE_LABELS[state.pace] + " | " + BG_LABELS[state.bg] + ".</li>");
+
+    $("summary-list").innerHTML = items.join("");
+  }
+
+  function updateAll(){
+    var active = getActiveSlots();
+    var count = active.length;
+
+    // Mode badge
+    var mb = $("mode-badge");
+    if(count === 0){
+      mb.textContent = "Tryb: szablon (1 zdjecie)";
+      mb.className = "badge b-idle";
+    } else if(count === 1){
+      mb.textContent = "Tryb: 1 zdjecie";
+      mb.className = "badge b-ok";
+    } else if(count === 2){
+      mb.textContent = "Tryb: 2 zdjecia z przejsciem";
+      mb.className = "badge b-accent";
+    } else {
+      mb.textContent = "Tryb: 3 zdjecia z przejsciami";
+      mb.className = "badge b-accent";
+    }
+
+    // Transition section visibility
+    var tSec = $("transition-section");
+    if(count >= 2){
+      tSec.classList.remove("hidden");
+      $("trans-count-badge").textContent = "Aktywne: " + count + " zdjecia";
+    } else {
+      tSec.classList.add("hidden");
+    }
+
+    // Mood badge
+    $("mood-badge").textContent = MOOD_LABELS[state.mood];
+
+    // Dance badge & note
+    var db = $("dance-badge");
+    var dn = $("dance-note");
+    db.textContent = DANCE_DATA[state.dance].label;
+    db.className = state.dance === "none" ? "badge b-idle" : "badge b-ok";
+    if(state.dance !== "none"){
+      dn.classList.remove("hidden");
+      dn.textContent = "Aktywny taniec (" + DANCE_DATA[state.dance].label + "): prompt daje pierwszenstwo spokojnemu, rytmicznemu tancowi z pelna wiernoscia twarzy i ubran (bez spiewania i bez biegania bokiem).";
+    } else {
+      dn.classList.add("hidden");
+      dn.textContent = "";
+    }
+
+    // Orientation warning
+    checkOrientationWarning(active);
+
+    // Prompt generation
+    var promptText = state.lang === "en" ? buildPromptEN(active) : buildPromptPL(active);
+    $("prompt-output").value = promptText;
+    $("prompt-stats").textContent = promptText.length + " znakow (" + (state.lang === "en" ? "EN" : "PL") + ")";
+
+    // Summary
+    updateSummary(active);
+  }
+
+  function wireToggleGroup(containerId, dataAttr, stateKey){
+    var box = $(containerId);
+    box.addEventListener("click", function(ev){
+      var btn = ev.target.closest("button[data-" + dataAttr + "]");
+      if(!btn) return;
+      state[stateKey] = btn.getAttribute("data-" + dataAttr);
+      var all = box.querySelectorAll("button[data-" + dataAttr + "]");
+      for(var i = 0; i < all.length; i++){
+        all[i].classList.toggle("active", all[i] === btn);
+      }
+      updateAll();
+    });
+  }
+
+  // Wire file inputs, drag & drop, move/delete, descriptions
+  for(var i = 0; i < 3; i++){
+    (function(idx){
+      $("file-" + idx).addEventListener("change", function(ev){
+        if(ev.target.files && ev.target.files[0]){
+          loadFileIntoSlot(idx, ev.target.files[0]);
+        }
+      });
+
+      $("del-" + idx).addEventListener("click", function(){
+        removeSlot(idx);
+      });
+
+      $("move-l-" + idx).addEventListener("click", function(){
+        if(idx > 0) swapSlots(idx, idx - 1);
+      });
+
+      $("move-r-" + idx).addEventListener("click", function(){
+        if(idx < 2) swapSlots(idx, idx + 1);
+      });
+
+      $("desc-" + idx).addEventListener("input", function(){
+        if(slots[idx]) slots[idx].desc = $("desc-" + idx).value.trim();
+        updateAll();
+      });
+
+      var card = $("slot-" + idx);
+      card.addEventListener("dragover", function(ev){
+        ev.preventDefault();
+        card.classList.add("over");
+      });
+      card.addEventListener("dragleave", function(){
+        card.classList.remove("over");
+      });
+      card.addEventListener("drop", function(ev){
+        ev.preventDefault();
+        card.classList.remove("over");
+        if(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]){
+          loadFileIntoSlot(idx, ev.dataTransfer.files[0]);
+        }
+      });
+    })(i);
+  }
+
+  // Ctrl+V paste into nearest free slot
+  document.addEventListener("paste", function(ev){
+    var cd = ev.clipboardData || window.clipboardData;
+    if(!cd || !cd.items) return;
+    for(var j = 0; j < cd.items.length; j++){
+      var item = cd.items[j];
+      if(item.type && item.type.indexOf("image/") === 0){
+        var file = item.getAsFile();
+        if(file){
+          var target = 0;
+          if(!slots[0]) target = 0;
+          else if(!slots[1]) target = 1;
+          else if(!slots[2]) target = 2;
+          else target = 0;
+          loadFileIntoSlot(target, file);
+          ev.preventDefault();
+          break;
+        }
+      }
+    }
+  });
+
+  // Clear all
+  $("btn-clear-all").addEventListener("click", function(){
+    for(var k = 0; k < 3; k++){
+      slots[k] = null;
+      $("file-" + k).value = "";
+      $("desc-" + k).value = "";
+    }
+    renderSlots();
+    updateAll();
+    showToast("Wyczyszczono wszystkie sloty.");
+  });
+
+  // Checkboxes
+  $("chk-lock-people").addEventListener("change", function(ev){
+    state.lockPeople = ev.target.checked;
+    updateAll();
+  });
+  $("chk-keep-look").addEventListener("change", function(ev){
+    state.keepLook = ev.target.checked;
+    updateAll();
+  });
+  $("chk-anti-glitch").addEventListener("change", function(ev){
+    state.antiGlitch = ev.target.checked;
+    updateAll();
+  });
+
+  // Toggle groups
+  $("motion-group").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button[data-motion]");
+    if(!btn) return;
+    state.motion = btn.getAttribute("data-motion");
+    var all = $("motion-group").querySelectorAll("button[data-motion]");
+    for(var i = 0; i < all.length; i++) all[i].classList.toggle("active", all[i] === btn);
+    if(state.motion === "parallax" && state.dance !== "none"){
+      state.dance = "none";
+      var dAll = $("dance-group").querySelectorAll("button[data-dance]");
+      for(var d = 0; d < dAll.length; d++) dAll[d].classList.toggle("active", dAll[d].getAttribute("data-dance") === "none");
+    }
+    updateAll();
+  });
+
+  $("dance-group").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button[data-dance]");
+    if(!btn) return;
+    state.dance = btn.getAttribute("data-dance");
+    var all = $("dance-group").querySelectorAll("button[data-dance]");
+    for(var i = 0; i < all.length; i++) all[i].classList.toggle("active", all[i] === btn);
+    if(state.dance !== "none" && state.motion === "parallax"){
+      state.motion = "gentle";
+      var mAll = $("motion-group").querySelectorAll("button[data-motion]");
+      for(var m = 0; m < mAll.length; m++) mAll[m].classList.toggle("active", mAll[m].getAttribute("data-motion") === "gentle");
+    }
+    updateAll();
+  });
+  wireToggleGroup("mood-group", "mood", "mood");
+  wireToggleGroup("camera-group", "camera", "camera");
+  wireToggleGroup("pace-group", "pace", "pace");
+  wireToggleGroup("bg-group", "bg", "bg");
+  wireToggleGroup("transition-group", "trans", "transition");
+  wireToggleGroup("lang-group", "lang", "lang");
+
+  // Copy prompt
+  $("btn-copy").addEventListener("click", function(){
+    var ta = $("prompt-output");
+    var txt = ta.value;
+    var btn = $("btn-copy");
+
+    function flashOk(){
+      btn.classList.add("ok-flash");
+      btn.textContent = "Skopiowano!";
+      showToast("Skopiowano caly prompt do schowka.");
+      setTimeout(function(){
+        btn.classList.remove("ok-flash");
+        btn.textContent = "Kopiuj caly prompt";
+      }, 1700);
+    }
+
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(flashOk, function(){
+        ta.focus();
+        ta.select();
+        try { document.execCommand("copy"); } catch(e){}
+        flashOk();
+      });
+    } else {
+      ta.focus();
+      ta.select();
+      try { document.execCommand("copy"); } catch(e){}
+      flashOk();
+    }
+  });
+
+  // Save .txt
+  $("btn-save").addEventListener("click", function(){
+    var txt = $("prompt-output").value;
+    var blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "prompt-grok-imagine-" + state.lang + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showToast("Zapisano plik prompta (.txt).");
+  });
+
+  // Initial render
+  renderSlots();
+  updateAll();
+})();
+</script>
+</body>
+</html>
