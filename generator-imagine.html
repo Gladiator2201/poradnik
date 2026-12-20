@@ -291,6 +291,8 @@ main{
 }
 .slot-head{
   display:flex;
+  flex-wrap:wrap;
+  min-width:0;
   align-items:center;
   justify-content:space-between;
   gap:6px;
@@ -310,6 +312,7 @@ main{
 }
 .slot-actions{
   display:flex;
+  margin-left:auto;
   align-items:center;
   gap:4px;
 }
@@ -703,6 +706,15 @@ main{
   line-height:1.4;
 }
 
+
+.brake-box{margin-top:12px;background:rgba(240,180,41,.08);border:1px solid var(--warn-bd);border-radius:12px;padding:12px 14px}
+.brake-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.status-box{margin-bottom:12px;padding:11px 14px;border-radius:11px;font-size:13.5px;line-height:1.45;border:1px solid}
+.status-box .st-title{font-weight:800;font-size:15px;margin-bottom:4px}
+.status-box ul{margin:4px 0 0;padding-left:18px}
+.st-green{background:var(--ok-bg);border-color:var(--ok-bd);color:#9ef5c5}
+.st-yellow{background:var(--warn-bg);border-color:var(--warn-bd);color:#ffe08a}
+.st-red{background:var(--bad-bg);border-color:var(--bad-bd);color:#ffb0b0}
 @media(max-width:600px){
   main{padding:12px 10px 36px}
   .topbar{padding:14px 12px}
@@ -840,6 +852,23 @@ main{
         </div>
       </section>
 
+      <section class="panel" id="panel-brake">
+        <div class="panel-head"><h2><span class="step-num">!</span> Hamulec anty-przerysowania</h2></div>
+        <div class="brake-box">
+          <label class="chk">
+            <input type="checkbox" id="chk-brake" checked>
+            <div class="chk-body">
+              <span class="chk-main" id="brake-label">Hamulec anty-przerysowania (WLACZONY)</span>
+              <span class="chk-sub">Reguly "if" chronia twarze, stawy, stopy i tlo: przycinaja zbyt mocny ruch, tempo, tance i grymasy, blokuja duchy przy przejsciach.</span>
+            </div>
+          </label>
+          <div class="brake-row" style="margin-top:10px">
+            <button type="button" class="btn" id="btn-safe-preset">Ustaw najbezpieczniej (1 klik)</button>
+            <span class="chk-sub">Paralaks 3D + wolne tempo + bez tanca + hamulec WL</span>
+          </div>
+        </div>
+      </section>
+
       <!-- KROK 3: RUCH, KLIMAT, KAMERA I PRZEJSCIE -->
       <section class="panel">
         <div class="panel-head">
@@ -942,7 +971,7 @@ main{
           <div class="ctrl-title"><span>Tempo animacji</span></div>
           <div class="pills" id="pace-group">
             <button type="button" class="pill active" data-pace="calm">Spokojne i plynne (zalecane)</button>
-            <button type="button" class="pill" data-pace="very_slow">Bardzo wolne (nostalgiczne)</button>
+            <button type="button" class="pill" data-pace="very_slow">Wolne (nostalgiczne)</button>
             <button type="button" class="pill" data-pace="lively">Lekko zywsze</button>
           </div>
         </div>
@@ -990,6 +1019,8 @@ main{
         <div class="ctrl-title">
           <span>Jeden ciagly blok do skopiowania (1 klik)</span>
         </div>
+        <div class="ctrl-title"><span>Hamulec bezpieczenstwa - funkcja if</span></div>
+        <div class="status-box st-green" id="brake-status"></div>
         <textarea class="prompt-box" id="prompt-output" readonly spellcheck="false"></textarea>
 
         <div class="prompt-actions">
@@ -1016,6 +1047,7 @@ main{
     motion: "micro",
     mood: "normal",
     dance: "none",
+    brake: true,
     camera: "pushin",
     pace: "calm",
     bg: "wind",
@@ -1275,6 +1307,67 @@ main{
   };
 
 
+  var brakeResult = { level: "green", pace: "calm", rules: [], en: [], pl: [] };
+  var ENERGETIC = ["rocknroll","twist","disco","salsa","oberek","zorba"];
+
+  function evaluateSafetyBrakes(photoCount){
+    var r = { level: "green", pace: state.pace, rules: [], en: [], pl: [] };
+    if(!state.brake){ r.level = "red"; return r; }
+    var motion = state.motion === "gentle" ? "gesture" : state.motion;
+    var dance = state.dance, tempo = state.pace, mood = state.mood;
+    if(photoCount >= 2 && (motion === "gesture" || dance !== "none")){
+      r.rules.push("2+ zdjecia i gest/taniec: ruch ciala przyciety do subtelnego mikro-ruchu gornej czesci ciala (bez chodzenia, machania nogami i szerokich ruchow rak).");
+      r.en.push("Limit all body movement to subtle upper-body micro-motion only; no walking, no leg swinging, no wide arm waves.");
+      r.pl.push("Ogranicz ruch ciala wylacznie do subtelnego mikro-ruchu gornej czesci ciala; zero chodzenia, zero machania nogami, zero szerokich ruchow rak.");
+    }
+    if(photoCount >= 2 && tempo === "lively"){
+      r.pace = "calm";
+      r.rules.push("2+ zdjecia i tempo zywsze: tempo obnizone do spokojnego, zeby przejscia nie rozmazywaly twarzy.");
+      r.en.push("Keep the overall pace slow to moderate so transitions never smear faces.");
+      r.pl.push("Utrzymaj tempo wolne do umiarkowanego, aby przejscia nie rozmazywaly twarzy.");
+    }
+    if(dance !== "none"){
+      var en = ENERGETIC.indexOf(dance) !== -1;
+      r.rules.push("Taniec: stopy przyklejone do podloza, lagodne kolysanie, male gesty, zero obrotow, skokow i spiewania." + (en ? " Energiczny taniec - amplituda mocno przycieta, twarze zablokowane." : ""));
+      r.en.push("Dance stays grounded: feet planted with zero sliding, gentle rhythmic sway, small natural gestures, no fast spins, no jumps, no lip-sync." + (en ? " Reduce this energetic dance to a calm, low-amplitude version so faces stay locked." : ""));
+      r.pl.push("Taniec przy ziemi: stopy stabilnie na podlozu bez slizgania, lagodne rytmiczne kolysanie, male naturalne gesty, zero szybkich obrotow, skokow i spiewania." + (en ? " Energiczny taniec zredukuj do spokojnej wersji o malej amplitudzie, aby twarze pozostaly niezmienione." : ""));
+    }
+    if(mood === "comedy" || mood === "funny" || mood === "amusing"){
+      r.rules.push("Klimat humorystyczny: blokada karykatury - tylko naturalny cieply usmiech, zero rozciagania szczeki i grymasow.");
+      r.en.push("Humor comes only from timing and surroundings: natural warm smiles only, no jaw stretching, no exaggerated grimaces, no facial morphing.");
+      r.pl.push("Humor wylacznie z rytmu i otoczenia: tylko naturalny cieply usmiech, zero rozciagania szczeki, zero przesadnych grymasow, zero morfowania twarzy.");
+    }
+    if(photoCount >= 2){
+      r.rules.push("2+ zdjecia: ochrona przed duchami - czyste przejscie bez dodatkowych i polprzezroczystych postaci.");
+      r.en.push("During transitions add no extra people and no semi-transparent ghost figures; keep backgrounds clean.");
+      r.pl.push("Podczas przejsc zero dodatkowych osob i polprzezroczystych postaci-duchow; tlo czyste.");
+    }
+    r.en.push("ANATOMY & PHYSICS LOCK: feet planted firmly on the ground with zero sliding; seated people keep legs calm with no leg swinging; arms and hands stay anatomically correct with no rubbery stretching; jaw, eyes and facial proportions stay 100% locked in every frame.");
+    r.pl.push("BLOKADA ANATOMII I FIZYKI: stopy stabilnie na ziemi bez slizgania; osoby siedzace trzymaja nogi spokojnie bez machania; rece i dlonie anatomicznie poprawne bez gumowego rozciagania; szczeka, oczy i proporcje twarzy w 100% niezmienione w kazdej klatce.");
+    r.level = r.rules.length ? "yellow" : "green";
+    return r;
+  }
+
+  function renderBrakeStatus(){
+    var el = $("brake-status");
+    $("brake-label").textContent = state.brake ? "Hamulec anty-przerysowania (WLACZONY)" : "Hamulec anty-przerysowania (WYLACZONY)";
+    if(brakeResult.level === "red"){
+      el.className = "status-box st-red";
+      el.innerHTML = '<div class="st-title">HAMULEC WYLACZONY - tryb bez ograniczen</div>Ryzyko przerysowania twarzy, slizgania stop i duchow przy przejsciach.';
+    } else if(brakeResult.level === "yellow"){
+      el.className = "status-box st-yellow";
+      el.innerHTML = '<div class="st-title">HAMULEC ZADZIALAL - przycieto ryzyko przerysowania</div><ul><li>' + brakeResult.rules.join("</li><li>") + "</li></ul>";
+    } else {
+      el.className = "status-box st-green";
+      el.innerHTML = '<div class="st-title">BEZPIECZNIE - najwyzsza wiernosc twarzy</div>Zadna regula if nie musiala przycinac ruchu. Blokada anatomii i fizyki aktywna.';
+    }
+  }
+
+  function setActive(groupId, attr, val){
+    var all = $(groupId).querySelectorAll("button[data-" + attr + "]");
+    for(var i = 0; i < all.length; i++) all[i].classList.toggle("active", all[i].getAttribute("data-" + attr) === val);
+  }
+
   var DANCE_DATA = {
     none: { label: "Bez tanca", en: "", pl: "" },
     waltz: {
@@ -1453,7 +1546,7 @@ main{
       very_slow: "very slow, unhurried, nostalgic pacing",
       lively: "slightly livelier yet fully controlled and smooth pacing"
     };
-    parts.push("CAMERA & PACING: " + camMap[state.camera] + ", " + paceMap[state.pace] + ".");
+    parts.push("CAMERA & PACING: " + camMap[state.camera] + ", " + paceMap[brakeResult.pace] + ".");
 
     // 7. Background motion
     if(state.bg === "wind"){
@@ -1556,7 +1649,7 @@ main{
       very_slow: "bardzo wolne, nostalgiczne tempo",
       lively: "lekko zywsze, ale w pelni kontrolowane tempo"
     };
-    parts.push("KAMERA I TEMPO: " + camMap[state.camera] + ", " + paceMap[state.pace] + ".");
+    parts.push("KAMERA I TEMPO: " + camMap[state.camera] + ", " + paceMap[brakeResult.pace] + ".");
 
     if(state.bg === "wind"){
       parts.push("TLO: subtelny wiatr w lisciach, trawie, wodzie lub chmurach oraz delikatna naturalna gra swiatla w tle.");
@@ -1663,7 +1756,12 @@ main{
     checkOrientationWarning(active);
 
     // Prompt generation
+    brakeResult = evaluateSafetyBrakes(count);
+    renderBrakeStatus();
     var promptText = state.lang === "en" ? buildPromptEN(active) : buildPromptPL(active);
+    if(brakeResult.level !== "red"){
+      promptText += (state.lang === "en" ? " OVER-ANIMATION BRAKE: " + brakeResult.en.join(" ") : " HAMULEC ANTY-PRZERYSOWANIA: " + brakeResult.pl.join(" "));
+    }
     $("prompt-output").value = promptText;
     $("prompt-stats").textContent = promptText.length + " znakow (" + (state.lang === "en" ? "EN" : "PL") + ")";
 
@@ -1811,6 +1909,14 @@ main{
   wireToggleGroup("bg-group", "bg", "bg");
   wireToggleGroup("transition-group", "trans", "transition");
   wireToggleGroup("lang-group", "lang", "lang");
+
+  $("chk-brake").addEventListener("change", function(ev){ state.brake = ev.target.checked; updateAll(); });
+  $("btn-safe-preset").addEventListener("click", function(){
+    state.motion = "parallax"; state.pace = "very_slow"; state.dance = "none"; state.brake = true;
+    $("chk-brake").checked = true;
+    setActive("motion-group","motion","parallax"); setActive("pace-group","pace","very_slow"); setActive("dance-group","dance","none");
+    updateAll(); showToast("Ustawiono najbezpieczniejszy tryb.");
+  });
 
   // Copy prompt
   $("btn-copy").addEventListener("click", function(){
