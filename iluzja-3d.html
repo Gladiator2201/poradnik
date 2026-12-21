@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Iluzja 3D — Paralaks 2.5D + Ramka Out of Bounds</title>
+<style>
+:root{
+  --bg:#0e1217;
+  --panel:#161c24;
+  --card:#1d2530;
+  --card-hi:#242f3e;
+  --border:#2c3747;
+  --text:#eef2f7;
+  --muted:#9aa7b8;
+  --accent:#e57c3a;
+  --accent-hi:#f29252;
+  --accent-bg:rgba(229,124,58,.15);
+  --gold:#e8b954;
+  --gold-bg:rgba(232,185,84,.14);
+  --gold-bd:rgba(232,185,84,.48);
+  --blue:#4ea8de;
+  --blue-bg:rgba(78,168,222,.14);
+  --blue-bd:rgba(78,168,222,.45);
+  --ok:#34c77b;
+  --ok-bg:rgba(52,199,123,.14);
+  --ok-bd:rgba(52,199,123,.42);
+  --warn:#f0b429;
+  --warn-bg:rgba(240,180,41,.14);
+  --warn-bd:rgba(240,180,41,.45);
+  --bad:#f05252;
+  --bad-bg:rgba(240,82,82,.15);
+  --bad-bd:rgba(240,82,82,.45);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+img,canvas,textarea,input,select,pre{max-width:100%}
+.hidden{display:none!important}
+.file-hidden{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+  overflow:hidden;
+  pointer-events:none;
+  left:0;
+  top:0;
+}
+
+/* Topbar */
+.topbar{
+  background:linear-gradient(180deg,#18202b 0%,#131820 100%);
+  border-bottom:2px solid var(--border);
+  padding:14px 20px;
+}
+.topbar-inner{
+  max-width:1440px;
+  margin:0 auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.brand h1{
+  margin:0 0 2px;
+  font-size:23px;
+  letter-spacing:-.2px;
+  color:#fff;
+}
+.brand h1 span{color:var(--accent)}
+.brand p{
+  margin:0;
+  color:var(--muted);
+  font-size:13.5px;
+}
+.pill-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+}
+.offline-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:var(--ok-bg);
+  border:1px solid var(--ok-bd);
+  color:#8ff0bc;
+  padding:6px 13px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:700;
+}
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--ok);
+  display:inline-block;
+}
+
+/* Main layout */
+main{
+  max-width:1440px;
+  margin:0 auto;
+  padding:16px 18px 44px;
+}
+.workspace{
+  display:grid;
+  grid-template-columns:minmax(0,1.42fr) minmax(320px,430px);
+  gap:16px;
+  align-items:start;
+}
+@media(max-width:980px){
+  .workspace{grid-template-columns:1fr}
+  main{padding:12px 12px 36px}
+  .topbar{padding:12px 14px}
+  .brand h1{font-size:20px}
+}
+
+/* Cards */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  margin-bottom:14px;
+}
+.card:last-child{margin-bottom:0}
+.card-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:0 0 10px;
+  font-size:15px;
+  font-weight:800;
+  color:#fff;
+}
+.card-title .step-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:24px;
+  height:24px;
+  border-radius:8px;
+  background:var(--accent-bg);
+  border:1px solid rgba(229,124,58,.45);
+  color:var(--accent-hi);
+  font-size:13px;
+  font-weight:800;
+  margin-right:8px;
+  flex-shrink:0;
+}
+.card-title-left{
+  display:flex;
+  align-items:center;
+}
+.muted{color:var(--muted);font-size:13px}
+
+/* Mode tabs */
+.mode-tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:12px;
+}
+.mode-tab{
+  appearance:none;
+  border:1.5px solid var(--border);
+  background:var(--card);
+  color:var(--muted);
+  border-radius:12px;
+  padding:11px 12px;
+  font:700 14px/1.25 inherit;
+  cursor:pointer;
+  transition:all .16s ease;
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.mode-tab:hover{border-color:#44566e;color:var(--text)}
+.mode-tab.active{
+  background:linear-gradient(135deg,rgba(229,124,58,.22),rgba(232,185,84,.12));
+  border-color:var(--accent);
+  color:#fff;
+  box-shadow:0 0 0 1px rgba(229,124,58,.25);
+}
+.mode-tab small{
+  font-weight:500;
+  font-size:12px;
+  color:var(--muted);
+}
+.mode-tab.active small{color:#f5cfa8}
+@media(max-width:480px){
+  .mode-tab{padding:9px 10px;font-size:13px}
+  .mode-tab small{font-size:11px}
+}
+
+/* Stage */
+.stage-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+}
+.stage-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:10px;
+}
+.stage-badges{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 9px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  background:var(--card);
+  border:1px solid var(--border);
+  color:var(--muted);
+}
+.badge.ok{background:var(--ok-bg);border-color:var(--ok-bd);color:#8ff0bc}
+.badge.accent{background:var(--accent-bg);border-color:rgba(229,124,58,.45);color:#ffba8c}
+.badge.blue{background:var(--blue-bg);border-color:var(--blue-bd);color:#9dd6f7}
+
+.canvas-wrap{
+  position:relative;
+  width:100%;
+  background:#0a0d12;
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:320px;
+  touch-action:none;
+  user-select:none;
+}
+.canvas-wrap.checker{
+  background-image:
+    linear-gradient(45deg,#1d2430 25%,transparent 25%),
+    linear-gradient(-45deg,#1d2430 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#1d2430 75%),
+    linear-gradient(-45deg,transparent 75%,#1d2430 75%);
+  background-size:20px 20px;
+  background-position:0 0,0 10px,10px -10px,-10px 0;
+  background-color:#131820;
+}
+#stageCanvas{
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:66vh;
+  object-fit:contain;
+  cursor:default;
+}
+#stageCanvas.brush-active{cursor:crosshair}
+
+.brush-ring{
+  position:absolute;
+  pointer-events:none;
+  border-radius:50%;
+  border:2px solid #fff;
+  box-shadow:0 0 0 1.5px rgba(0,0,0,.75);
+  transform:translate(-50%,-50%);
+  display:none;
+  z-index:5;
+}
+
+.stage-overlay-msg{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:24px;
+  background:radial-gradient(circle at center,rgba(29,37,48,.85),rgba(10,13,18,.95));
+  z-index:6;
+  gap:10px;
+}
+.stage-overlay-msg h2{margin:0;font-size:19px;color:#fff}
+.stage-overlay-msg p{margin:0;max-width:420px;color:var(--muted);font-size:14px}
+
+.processing-toast{
+  position:absolute;
+  top:10px;
+  right:10px;
+  background:rgba(14,18,23,.9);
+  border:1px solid var(--accent);
+  color:#ffcaa6;
+  padding:6px 12px;
+  border-radius:999px;
+  font-size:12.5px;
+  font-weight:700;
+  z-index:8;
+  display:none;
+}
+.processing-toast.show{display:inline-flex;align-items:center;gap:6px}
+
+/* Brush bar */
+.brush-bar{
+  margin-top:12px;
+  padding:12px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.brush-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+}
+.btn-group{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+
+/* Buttons */
+.btn{
+  appearance:none;
+  border:1px solid var(--border);
+  background:var(--card-hi);
+  color:var(--text);
+  border-radius:10px;
+  padding:8px 12px;
+  font:700 13px/1.2 inherit;
+  cursor:pointer;
+  transition:all .14s ease;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.btn:hover:not(:disabled){border-color:#536680;background:#2b384a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{
+  background:linear-gradient(135deg,var(--accent),#d46525);
+  border-color:var(--accent-hi);
+  color:#fff;
+  padding:11px 16px;
+  font-size:14.5px;
+}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
+.btn.ok{
+  background:var(--ok-bg);
+  border-color:var(--ok-bd);
+  color:#9ef5c6;
+}
+.btn.ok.active{
+  background:#1f7a4c;
+  border-color:#4ae092;
+  color:#fff;
+}
+.btn.bad{
+  background:var(--bad-bg);
+  border-color:var(--bad-bd);
+  color:#ffb3b3;
+}
+.btn.bad.active{
+  background:#9e2a2a;
+  border-color:#ff7b7b;
+  color:#fff;
+}
+.btn.blue.active{
+  background:#1e5d85;
+  border-color:#6ec3f5;
+  color:#fff;
+}
+.btn.gold{
+  background:var(--gold-bg);
+  border-color:var(--gold-bd);
+  color:#f7d584;
+}
+.btn.full{width:100%}
+
+/* Dropzone */
+.dropzone{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:6px;
+  padding:16px 12px;
+  border:2px dashed #3d4d63;
+  border-radius:12px;
+  background:rgba(29,37,48,.55);
+  cursor:pointer;
+  transition:all .15s ease;
+  margin-bottom:10px;
+}
+.dropzone:hover,.dropzone.dragover{
+  border-color:var(--accent);
+  background:var(--accent-bg);
+}
+.dropzone strong{font-size:14.5px;color:#fff}
+.dropzone span{font-size:12.5px;color:var(--muted)}
+
+/* Sliders */
+.ctrl{margin-bottom:11px}
+.ctrl:last-child{margin-bottom:0}
+.ctrl-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:4px;
+  font-size:13px;
+}
+.ctrl-head label{color:var(--text);font-weight:600}
+.ctrl-val{
+  color:var(--gold);
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  font-size:12.5px;
+}
+input[type="range"]{
+  width:100%;
+  accent-color:var(--accent);
+  cursor:pointer;
+  height:6px;
+}
+
+.brush-sliders{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid var(--border);
+}
+@media(max-width:560px){
+  .brush-sliders{grid-template-columns:1fr;gap:8px}
+}
+
+/* Option chips */
+.chip-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-bottom:12px;
+}
+.chip-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.chip-grid.cols-4{grid-template-columns:repeat(4,1fr)}
+.chip{
+  appearance:none;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--muted);
+  border-radius:10px;
+  padding:8px 8px;
+  font:700 12.5px/1.25 inherit;
+  cursor:pointer;
+  text-align:center;
+  transition:all .14s ease;
+}
+.chip:hover{border-color:#4b5e78;color:var(--text)}
+.chip.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  color:#fff;
+}
+
+.swatch-chip{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.swatch{
+  width:13px;
+  height:13px;
+  border-radius:4px;
+  border:1px solid rgba(255,255,255,.35);
+  flex-shrink:0;
+}
+
+.toggle-check{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:13px;
+  font-weight:700;
+  color:var(--text);
+  cursor:pointer;
+  user-select:none;
+}
+.toggle-check input{
+  width:16px;
+  height:16px;
+  accent-color:var(--ok);
+  cursor:pointer;
+}
+
+/* Export bar & progress */
+.export-box{
+  margin-top:12px;
+  padding:12px;
+  background:linear-gradient(180deg,rgba(29,37,48,.9),rgba(22,28,36,.95));
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.progress-wrap{
+  margin-top:10px;
+  display:none;
+}
+.progress-wrap.show{display:block}
+.progress-track{
+  width:100%;
+  height:10px;
+  background:#0c1016;
+  border:1px solid var(--border);
+  border-radius:999px;
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--gold));
+  transition:width .08s linear;
+}
+.progress-text{
+  margin-top:5px;
+  font-size:12.5px;
+  color:var(--gold);
+  font-weight:700;
+  text-align:center;
+}
+.status-note{
+  margin-top:8px;
+  font-size:12.5px;
+  color:var(--muted);
+  line-height:1.4;
+}
+.section-label{
+  font-size:12px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:var(--muted);
+  margin:0 0 7px;
+}
+.footer-note{
+  max-width:1440px;
+  margin:14px auto 0;
+  padding:0 18px 24px;
+  color:var(--muted);
+  font-size:12.5px;
+  text-align:center;
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Studio Iluzja <span>3D</span></h1>
+      <p>Paralaks 2.5D (wideo) + Ramka 3D "Out of Bounds" (PNG) — efekt glebi bez okularow</p>
+    </div>
+    <div class="pill-row">
+      <span class="offline-pill"><span class="dot"></span> 100% offline • Twoje zdjecia zostaja na dysku</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="workspace">
+    <!-- LEFT: STAGE + BRUSH TOOLBAR -->
+    <section class="stage-card">
+      <div class="mode-tabs" role="tablist">
+        <button id="tabParallax" class="mode-tab active" type="button" role="tab" aria-selected="true">
+          <span>Tryb 1: Paralaks 2.5D (filmik wideo)</span>
+          <small>Plynny ruch kamery i glebia jak przez okno</small>
+        </button>
+        <button id="tabFrame" class="mode-tab" type="button" role="tab" aria-selected="false">
+          <span>Tryb 2: Ramka 3D "Out of Bounds" (PNG)</span>
+          <small>Obiekt wyskakuje poza pochylona ramke z cieniem</small>
+        </button>
+      </div>
+
+      <div class="stage-head">
+        <div class="stage-badges">
+          <span id="badgeSize" class="badge">Brak zdjecia</span>
+          <span id="badgeMask" class="badge blue">Maska: 0%</span>
+          <span id="badgeBg" class="badge ok hidden">Tlo oczyszczone</span>
+        </div>
+        <div class="btn-group">
+          <button id="btnPlayPause" class="btn" type="button" title="Pauza lub wznowienie animacji">Pauza</button>
+          <button id="btnViewMode" class="btn blue active" type="button">Podglad 3D</button>
+        </div>
+      </div>
+
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="stageCanvas" width="960" height="600"></canvas>
+        <div id="brushRing" class="brush-ring"></div>
+        <div id="processingToast" class="processing-toast">Przeliczam maske i czyste tlo...</div>
+        <div id="emptyOverlay" class="stage-overlay-msg">
+          <h2>Wrzuc zdjecie albo odpal pokazowe demo</h2>
+          <p>Wybierz fotke z dysku, przeciagnij ja tutaj, wklej przez Ctrl+V albo kliknij przycisk ponizej, zeby od razu przetestowac oba tryby 3D.</p>
+          <div class="btn-group" style="margin-top:6px">
+            <label for="photoInput" class="btn primary">Wybierz zdjecie z dysku</label>
+            <button id="btnDemoHero" class="btn gold" type="button">Zaladuj przykladowe zdjecie demo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Brush & Mask live toolbar -->
+      <div class="brush-bar">
+        <div class="brush-row">
+          <div class="btn-group">
+            <button id="btnBrushAdd" class="btn ok" type="button">+ Dodaj pierwszy plan</button>
+            <button id="btnBrushSub" class="btn bad" type="button">- Usun (tlo)</button>
+            <button id="btnUndo" class="btn" type="button" disabled>Cofnij (0)</button>
+          </div>
+          <label class="toggle-check">
+            <input id="chkShowMask" type="checkbox">
+            <span>Pokaz podglad maski</span>
+          </label>
+        </div>
+        <div class="brush-sliders">
+          <div class="ctrl">
+            <div class="ctrl-head">
+              <label for="rngBrushSize">Rozmiar pedzla</label>
+              <span id="valBrushSize" class="ctrl-val">42 px</span>
+            </div>
+            <input id="rngBrushSize" type="range" min="10" max="120" value="42">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-head">
+              <label for="rngFeather">Miekkosc krawedzi (Feather)</label>
+              <span id="valFeather" class="ctrl-val">6 px</span>
+            </div>
+            <input id="rngFeather" type="range" min="0" max="20" value="6">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS -->
+    <aside>
+      <!-- 1. Photo Loader -->
+      <div class="card">
+        <div class="card-title">
+          <span class="card-title-left"><span class="step-badge">1</span>Wczytaj zdjecie</span>
+          <span class="muted">Ctrl+V dziala</span>
+        </div>
+        <input id="photoInput" class="file-hidden" type="file" accept="image/*">
+        <label id="dropzone" for="photoInput" class="dropzone">
+          <strong>Kliknij, przeciagnij lub wklej zdjecie</strong>
+          <span>JPG, PNG, WebP — skalowane automatycznie do 1080 px</span>
+        </label>
+        <button id="btnLoadDemo" class="btn gold full" type="button">Zaladuj przykladowe zdjecie demo</button>
+      </div>
+
+      <!-- 2. Smart Mask Presets -->
+      <div class="card">
+        <div class="card-title">
+          <span class="card-title-left"><span class="step-badge">2</span>Maska pierwszego planu</span>
+          <span class="muted">wspolna dla 2 trybow</span>
+        </div>
+        <div class="btn-group" style="width:100%;display:grid;grid-template-columns:1fr;gap:7px">
+          <button id="btnAutoMask" class="btn primary full" type="button">Auto-wytnij pierwszy plan (obiekt w srodku)</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+            <button id="btnLandscapeMask" class="btn" type="button">Krajobraz (dolny plan)</button>
+            <button id="btnClearMask" class="btn" type="button">Wyczysc maske</button>
+          </div>
+        </div>
+        <p class="status-note">Po kazdej zmianie maski program sam uzupelnia czyste tlo za obiektem, zeby w Paralaksie 2.5D nie bylo zadnych podwojnych krawedzi ani duchow.</p>
+      </div>
+
+      <!-- 3A. Parallax 2.5D Controls -->
+      <div id="panelParallax" class="card">
+        <div class="card-title">
+          <span class="card-title-left"><span class="step-badge">3</span>Ustawienia Paralaks 2.5D</span>
+          <span class="muted">30 kl/s</span>
+        </div>
+        <p class="section-label">Styl ruchu kamery</p>
+        <div id="motionGrid" class="chip-grid">
+          <button class="chip active" data-motion="orbit" type="button">Orbitalny (okno 3D)</button>
+          <button class="chip" data-motion="horizontal" type="button">Poziomy (lewo-prawo)</button>
+          <button class="chip" data-motion="zoom" type="button">Plynny najazd (zoom 2.5D)</button>
+          <button class="chip" data-motion="float" type="button">Delikatne unoszenie</button>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngDepth">Sila efektu 3D (glebia)</label>
+            <span id="valDepth" class="ctrl-val">60%</span>
+          </div>
+          <input id="rngDepth" type="range" min="10" max="100" value="60">
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngSpeed">Predkosc ruchu</label>
+            <span id="valSpeed" class="ctrl-val">1.0x</span>
+          </div>
+          <input id="rngSpeed" type="range" min="30" max="200" value="100">
+        </div>
+
+        <p class="section-label" style="margin-top:12px">Czas trwania eksportu (idealna petla)</p>
+        <div id="durGrid" class="chip-grid cols-4">
+          <button class="chip" data-dur="4" type="button">4 s</button>
+          <button class="chip active" data-dur="6" type="button">6 s</button>
+          <button class="chip" data-dur="8" type="button">8 s</button>
+          <button class="chip" data-dur="10" type="button">10 s</button>
+        </div>
+
+        <div class="export-box">
+          <button id="btnExportVideo" class="btn primary full" type="button">Pobierz filmik 2.5D</button>
+          <div id="videoProgressWrap" class="progress-wrap">
+            <div class="progress-track"><div id="videoProgressFill" class="progress-fill"></div></div>
+            <div id="videoProgressText" class="progress-text">Nagrywanie 0%</div>
+          </div>
+          <div id="videoFormatNote" class="status-note">Zapisuje plynna petle 30 kl/s (MP4 gdy przegladarka wspiera, w przeciwnym razie WebM).</div>
+        </div>
+      </div>
+
+      <!-- 3B. Out of Bounds Frame Controls -->
+      <div id="panelFrame" class="card hidden">
+        <div class="card-title">
+          <span class="card-title-left"><span class="step-badge">3</span>Ustawienia Ramki 3D</span>
+          <span class="muted">Out of Bounds</span>
+        </div>
+
+        <p class="section-label">Styl ramki</p>
+        <div id="frameStyleGrid" class="chip-grid">
+          <button class="chip active" data-fstyle="white" type="button">Klasyczna biala</button>
+          <button class="chip" data-fstyle="wood" type="button">Ciemne drewno</button>
+          <button class="chip" data-fstyle="gold" type="button">Zloty pasek</button>
+          <button class="chip" data-fstyle="polaroid" type="button">Polaroid</button>
+        </div>
+
+        <p class="section-label">Tlo studyjne</p>
+        <div id="backdropGrid" class="chip-grid">
+          <button class="chip swatch-chip active" data-bg="graphite" type="button"><span class="swatch" style="background:#262e3a"></span>Ciemny grafit</button>
+          <button class="chip swatch-chip" data-bg="navy" type="button"><span class="swatch" style="background:#172a4a"></span>Gleboki granat</button>
+          <button class="chip swatch-chip" data-bg="cream" type="button"><span class="swatch" style="background:#ece3d2"></span>Cieply krem</button>
+          <button class="chip swatch-chip" data-bg="black" type="button"><span class="swatch" style="background:#0d0d0d"></span>Czarny</button>
+          <button class="chip swatch-chip" data-bg="transparent" type="button" style="grid-column:1/-1"><span class="swatch" style="background:repeating-conic-gradient(#666 0% 25%,#aaa 0% 50%) 50%/8px 8px"></span>Przezroczyste tlo (PNG)</button>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngAngle">Pochylenie ramki (kat)</label>
+            <span id="valAngle" class="ctrl-val">-5°</span>
+          </div>
+          <input id="rngAngle" type="range" min="-12" max="12" step="0.5" value="-5">
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngFrameScale">Rozmiar ramki / przyciecie</label>
+            <span id="valFrameScale" class="ctrl-val">74%</span>
+          </div>
+          <input id="rngFrameScale" type="range" min="55" max="90" value="74">
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngFrameY">Przesuniecie pionowe ramki</label>
+            <span id="valFrameY" class="ctrl-val">+7%</span>
+          </div>
+          <input id="rngFrameY" type="range" min="-25" max="25" value="7">
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngFrameX">Przesuniecie poziome ramki</label>
+            <span id="valFrameX" class="ctrl-val">0%</span>
+          </div>
+          <input id="rngFrameX" type="range" min="-25" max="25" value="0">
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngBorder">Grubosc obramowania</label>
+            <span id="valBorder" class="ctrl-val">22 px</span>
+          </div>
+          <input id="rngBorder" type="range" min="8" max="42" value="22">
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-head">
+            <label for="rngShadow">Sila cienia 3D</label>
+            <span id="valShadow" class="ctrl-val">75%</span>
+          </div>
+          <input id="rngShadow" type="range" min="0" max="100" value="75">
+        </div>
+
+        <div class="export-box">
+          <button id="btnExportPng" class="btn primary full" type="button">Pobierz zdjecie PNG</button>
+          <div id="pngStatusNote" class="status-note">Zapisuje gotowy kadr 3D w pelnej rozdzielczosci roboczej jako plik PNG.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="footer-note">
+  Studio Iluzja 3D — dziala w 100% lokalnie w przegladarce bez wysylania zdjec do internetu. Wskazowka: w trybie Ramki 3D przesun ramke nieco nizej, zeby glowa lub gora obiektu wyskoczyly efektownie ponad biala krawedz!
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const MAX_SIDE = 1080;
+  const MAX_UNDO = 15;
+
+  // DOM refs
+  const stageCanvas = document.getElementById("stageCanvas");
+  const stageCtx = stageCanvas.getContext("2d");
+  const canvasWrap = document.getElementById("canvasWrap");
+  const brushRing = document.getElementById("brushRing");
+  const emptyOverlay = document.getElementById("emptyOverlay");
+  const processingToast = document.getElementById("processingToast");
+
+  const tabParallax = document.getElementById("tabParallax");
+  const tabFrame = document.getElementById("tabFrame");
+  const panelParallax = document.getElementById("panelParallax");
+  const panelFrame = document.getElementById("panelFrame");
+
+  const badgeSize = document.getElementById("badgeSize");
+  const badgeMask = document.getElementById("badgeMask");
+  const badgeBg = document.getElementById("badgeBg");
+
+  const btnPlayPause = document.getElementById("btnPlayPause");
+  const btnViewMode = document.getElementById("btnViewMode");
+  const btnBrushAdd = document.getElementById("btnBrushAdd");
+  const btnBrushSub = document.getElementById("btnBrushSub");
+  const btnUndo = document.getElementById("btnUndo");
+  const chkShowMask = document.getElementById("chkShowMask");
+
+  const rngBrushSize = document.getElementById("rngBrushSize");
+  const valBrushSize = document.getElementById("valBrushSize");
+  const rngFeather = document.getElementById("rngFeather");
+  const valFeather = document.getElementById("valFeather");
+
+  const photoInput = document.getElementById("photoInput");
+  const dropzone = document.getElementById("dropzone");
+  const btnLoadDemo = document.getElementById("btnLoadDemo");
+  const btnDemoHero = document.getElementById("btnDemoHero");
+
+  const btnAutoMask = document.getElementById("btnAutoMask");
+  const btnLandscapeMask = document.getElementById("btnLandscapeMask");
+  const btnClearMask = document.getElementById("btnClearMask");
+
+  // Parallax controls
+  const motionGrid = document.getElementById("motionGrid");
+  const durGrid = document.getElementById("durGrid");
+  const rngDepth = document.getElementById("rngDepth");
+  const valDepth = document.getElementById("valDepth");
+  const rngSpeed = document.getElementById("rngSpeed");
+  const valSpeed = document.getElementById("valSpeed");
+  const btnExportVideo = document.getElementById("btnExportVideo");
+  const videoProgressWrap = document.getElementById("videoProgressWrap");
+  const videoProgressFill = document.getElementById("videoProgressFill");
+  const videoProgressText = document.getElementById("videoProgressText");
+  const videoFormatNote = document.getElementById("videoFormatNote");
+
+  // Frame controls
+  const frameStyleGrid = document.getElementById("frameStyleGrid");
+  const backdropGrid = document.getElementById("backdropGrid");
+  const rngAngle = document.getElementById("rngAngle");
+  const valAngle = document.getElementById("valAngle");
+  const rngFrameScale = document.getElementById("rngFrameScale");
+  const valFrameScale = document.getElementById("valFrameScale");
+  const rngFrameY = document.getElementById("rngFrameY");
+  const valFrameY = document.getElementById("valFrameY");
+  const rngFrameX = document.getElementById("rngFrameX");
+  const valFrameX = document.getElementById("valFrameX");
+  const rngBorder = document.getElementById("rngBorder");
+  const valBorder = document.getElementById("valBorder");
+  const rngShadow = document.getElementById("rngShadow");
+  const valShadow = document.getElementById("valShadow");
+  const btnExportPng = document.getElementById("btnExportPng");
+  const pngStatusNote = document.getElementById("pngStatusNote");
+
+  // Offscreen canvases
+  const srcCanvas = document.createElement("canvas");
+  const srcCtx = srcCanvas.getContext("2d", { willReadFrequently: true });
+
+  const maskCanvas = document.createElement("canvas");
+  const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+
+  const featherMaskCanvas = document.createElement("canvas");
+  const featherMaskCtx = featherMaskCanvas.getContext("2d", { willReadFrequently: true });
+
+  const fgCanvas = document.createElement("canvas");
+  const fgCtx = fgCanvas.getContext("2d");
+
+  const bgCanvas = document.createElement("canvas");
+  const bgCtx = bgCanvas.getContext("2d", { willReadFrequently: true });
+
+  const shadowTempCanvas = document.createElement("canvas");
+  const shadowTempCtx = shadowTempCanvas.getContext("2d");
+
+  // App state
+  const state = {
+    hasImage: false,
+    w: 960,
+    h: 600,
+    fileNameBase: "iluzja3d",
+    mode: "parallax", // "parallax" | "frame"
+    tool: "view",     // "view" | "add" | "sub"
+    showMask: false,
+    brushSize: 42,
+    feather: 6,
+    playing: true,
+    isRecording: false,
+    phase: 0,
+    lastTs: 0,
+    undoStack: [],
+    // Parallax settings
+    motion: "orbit",
+    depth: 0.60,
+    speed: 1.0,
+    durationSec: 6,
+    // Frame settings
+    frameStyle: "white",
+    backdrop: "graphite",
+    angleDeg: -5,
+    frameScale: 0.74,
+    frameOffsetX: 0,
+    frameOffsetY: 0.07,
+    borderPx: 22,
+    shadowStrength: 0.75,
+    // Pointer painting
+    isPainting: false,
+    lastPt: null
+  };
+
+  function showToast(show, text) {
+    if (text) processingToast.textContent = text;
+    processingToast.classList.toggle("show", !!show);
+  }
+
+  function updateToolButtons() {
+    btnViewMode.classList.toggle("active", state.tool === "view");
+    btnBrushAdd.classList.toggle("active", state.tool === "add");
+    btnBrushSub.classList.toggle("active", state.tool === "sub");
+    stageCanvas.classList.toggle("brush-active", state.tool !== "view");
+    if (state.tool === "view") {
+      brushRing.style.display = "none";
+    }
+    btnUndo.disabled = state.undoStack.length === 0;
+    btnUndo.textContent = "Cofnij (" + state.undoStack.length + ")";
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    const isP = mode === "parallax";
+    tabParallax.classList.toggle("active", isP);
+    tabParallax.setAttribute("aria-selected", String(isP));
+    tabFrame.classList.toggle("active", !isP);
+    tabFrame.setAttribute("aria-selected", String(!isP));
+    panelParallax.classList.toggle("hidden", !isP);
+    panelFrame.classList.toggle("hidden", isP);
+    btnPlayPause.classList.toggle("hidden", !isP);
+    updateCheckerboard();
+    renderFrameNow();
+  }
+
+  function updateCheckerboard() {
+    const useChecker = state.mode === "frame" && state.backdrop === "transparent" && state.tool === "view" && !state.showMask;
+    canvasWrap.classList.toggle("checker", useChecker);
+  }
+
+  function setTool(tool) {
+    state.tool = tool;
+    if (tool !== "view") {
+      state.showMask = true;
+      chkShowMask.checked = true;
+    } else {
+      state.showMask = false;
+      chkShowMask.checked = false;
+    }
+    updateToolButtons();
+    updateCheckerboard();
+    renderFrameNow();
+  }
+
+  function pushUndoSnapshot() {
+    if (!state.hasImage) return;
+    const snap = maskCtx.getImageData(0, 0, state.w, state.h);
+    state.undoStack.push(snap);
+    if (state.undoStack.length > MAX_UNDO) {
+      state.undoStack.shift();
+    }
+    updateToolButtons();
+  }
+
+  function undoMask() {
+    if (state.undoStack.length === 0) return;
+    const prev = state.undoStack.pop();
+    maskCtx.putImageData(prev, 0, 0);
+    updateToolButtons();
+    rebuildLayersFromMask();
+  }
+
+  // Load any image source (HTMLImageElement, HTMLCanvasElement, ImageBitmap)
+  function initWithSource(img, baseName, skipAutoMask) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+
+    const scale = Math.min(1, MAX_SIDE / Math.max(iw, ih));
+    // Ensure even dimensions for MP4/H.264 MediaRecorder compatibility
+    const w = Math.max(2, Math.round((iw * scale) / 2) * 2);
+    const h = Math.max(2, Math.round((ih * scale) / 2) * 2);
+
+    state.w = w;
+    state.h = h;
+    state.hasImage = true;
+    state.fileNameBase = (baseName || "iluzja3d").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 40) || "iluzja3d";
+    state.undoStack = [];
+
+    for (const c of [stageCanvas, srcCanvas, maskCanvas, featherMaskCanvas, fgCanvas, bgCanvas, shadowTempCanvas]) {
+      c.width = w;
+      c.height = h;
+    }
+
+    srcCtx.clearRect(0, 0, w, h);
+    srcCtx.drawImage(img, 0, 0, w, h);
+    maskCtx.clearRect(0, 0, w, h);
+
+    emptyOverlay.classList.add("hidden");
+    badgeSize.textContent = w + " x " + h + " px";
+    badgeBg.classList.remove("hidden");
+    updateToolButtons();
+
+    if (!skipAutoMask) runAutoMask();
+  }
+
+  // Procedural high-contrast demo image (vibrant hot air balloon over misty alpine mountains at golden hour)
+  function loadDemoImage() {
+    const c = document.createElement("canvas");
+    c.width = 1080;
+    c.height = 720;
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+
+    // Warm golden-hour sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+    sky.addColorStop(0, "#1b3b6f");
+    sky.addColorStop(0.38, "#3e6ea5");
+    sky.addColorStop(0.72, "#d88a56");
+    sky.addColorStop(1, "#f6c97a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Soft sun glow
+    const sun = ctx.createRadialGradient(W * 0.74, H * 0.44, 10, W * 0.74, H * 0.44, 240);
+    sun.addColorStop(0, "rgba(255,248,215,0.95)");
+    sun.addColorStop(0.25, "rgba(255,215,135,0.55)");
+    sun.addColorStop(1, "rgba(255,175,95,0)");
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, W, H);
+
+    // Soft clouds
+    function cloud(cx, cy, rx, ry, alpha) {
+      const g = ctx.createRadialGradient(cx, cy, rx * 0.1, cx, cy, rx);
+      g.addColorStop(0, "rgba(255,235,210," + alpha + ")");
+      g.addColorStop(1, "rgba(255,210,175,0)");
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    cloud(210, 170, 170, 42, 0.35);
+    cloud(860, 150, 190, 46, 0.30);
+    cloud(620, 260, 210, 40, 0.25);
+
+    // Distant blue mountain ridges (3 layers for atmospheric depth)
+    function ridge(points, fill) {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (const [x, y] of points) ctx.lineTo(x * W, y * H);
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    ridge([[0,0.62],[0.14,0.48],[0.29,0.56],[0.45,0.44],[0.62,0.54],[0.81,0.46],[1,0.58]], "#4a6386");
+    ridge([[0,0.70],[0.18,0.57],[0.36,0.66],[0.55,0.55],[0.74,0.64],[0.90,0.56],[1,0.65]], "#2f4564");
+    ridge([[0,0.80],[0.20,0.69],[0.42,0.76],[0.65,0.67],[0.85,0.75],[1,0.72]], "#1d2d44");
+
+    // Valley mist
+    const mist = ctx.createLinearGradient(0, H * 0.58, 0, H * 0.88);
+    mist.addColorStop(0, "rgba(255,220,175,0)");
+    mist.addColorStop(0.5, "rgba(245,205,165,0.22)");
+    mist.addColorStop(1, "rgba(22,34,50,0.45)");
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, H * 0.58, W, H * 0.32);
+
+    // Foreground meadow slope
+    const meadow = ctx.createLinearGradient(0, H * 0.78, 0, H);
+    meadow.addColorStop(0, "#23362a");
+    meadow.addColorStop(1, "#121d17");
+    ridge([[0,0.85],[0.28,0.81],[0.55,0.86],[0.82,0.80],[1,0.84]], meadow);
+
+    // HERO FOREGROUND: Crisp colorful vintage hot-air balloon centered & tall (breaks cleanly out of frame!)
+    const bx = W * 0.50;
+    const by = H * 0.38;
+    const R = 165;
+
+    ctx.save();
+    // Balloon envelope silhouette path
+    function balloonPath() {
+      ctx.beginPath();
+      ctx.moveTo(bx - R * 0.24, by + R * 1.18);
+      ctx.bezierCurveTo(bx - R * 0.42, by + R * 0.78, bx - R * 1.08, by + R * 0.32, bx - R * 1.02, by - R * 0.18);
+      ctx.bezierCurveTo(bx - R * 0.96, by - R * 0.88, bx - R * 0.45, by - R * 1.08, bx, by - R * 1.08);
+      ctx.bezierCurveTo(bx + R * 0.45, by - R * 1.08, bx + R * 0.96, by - R * 0.88, bx + R * 1.02, by - R * 0.18);
+      ctx.bezierCurveTo(bx + R * 1.08, by + R * 0.32, bx + R * 0.42, by + R * 0.78, bx + R * 0.24, by + R * 1.18);
+      ctx.closePath();
+    }
+
+    // Clip to envelope and draw rich striped gores
+    ctx.save();
+    balloonPath();
+    ctx.clip();
+
+    const colors = ["#b82025", "#f6efe2", "#d94f21", "#f0b429", "#1d4e6e", "#f6efe2", "#c8282b"];
+    const goreW = (R * 2.3) / colors.length;
+    for (let i = 0; i < colors.length; i++) {
+      ctx.fillStyle = colors[i];
+      ctx.fillRect(bx - R * 1.15 + i * goreW, by - R * 1.15, goreW + 1, R * 2.45);
+    }
+
+    // Decorative horizontal gold band
+    ctx.fillStyle = "#e8b954";
+    ctx.fillRect(bx - R * 1.15, by - R * 0.08, R * 2.3, 28);
+    ctx.fillStyle = "#162538";
+    ctx.fillRect(bx - R * 1.15, by - R * 0.08, R * 2.3, 5);
+    ctx.fillRect(bx - R * 1.15, by - R * 0.08 + 23, R * 2.3, 5);
+
+    // 3D spherical shading (warm highlight on right from sun, deep shade on left)
+    const shade = ctx.createRadialGradient(bx + R * 0.45, by - R * 0.3, R * 0.1, bx - R * 0.1, by, R * 1.35);
+    shade.addColorStop(0, "rgba(255,245,215,0.34)");
+    shade.addColorStop(0.55, "rgba(0,0,0,0.02)");
+    shade.addColorStop(1, "rgba(10,12,24,0.58)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(bx - R * 1.2, by - R * 1.2, R * 2.4, R * 2.5);
+    ctx.restore();
+
+    // Crisp rim outline
+    balloonPath();
+    ctx.strokeStyle = "rgba(30,20,15,0.55)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Burner flame glow under skirt
+    const flame = ctx.createRadialGradient(bx, by + R * 1.25, 2, bx, by + R * 1.25, 24);
+    flame.addColorStop(0, "#fff8d0");
+    flame.addColorStop(0.45, "#ff9d2e");
+    flame.addColorStop(1, "rgba(255,110,20,0)");
+    ctx.fillStyle = flame;
+    ctx.beginPath();
+    ctx.arc(bx, by + R * 1.25, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Suspension cables
+    ctx.strokeStyle = "#2b1d14";
+    ctx.lineWidth = 2.6;
+    const basketTop = by + R * 1.48;
+    const basketH = 54;
+    const basketW = 64;
+    for (const [x1, x2] of [[-0.22,-0.46],[-0.08,-0.22],[0.08,0.22],[0.22,0.46]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx + R * x1, by + R * 1.18);
+      ctx.lineTo(bx + basketW * x2, basketTop);
+      ctx.stroke();
+    }
+
+    // Wicker basket
+    const bkGrad = ctx.createLinearGradient(bx - basketW / 2, basketTop, bx + basketW / 2, basketTop);
+    bkGrad.addColorStop(0, "#5c391c");
+    bkGrad.addColorStop(0.65, "#9c6835");
+    bkGrad.addColorStop(1, "#c48b4e");
+    ctx.fillStyle = bkGrad;
+    ctx.beginPath();
+    ctx.roundRect(bx - basketW / 2, basketTop, basketW, basketH, 8);
+    ctx.fill();
+    ctx.strokeStyle = "#3a2210";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Basket weave lines
+    ctx.strokeStyle = "rgba(45,25,10,0.45)";
+    ctx.lineWidth = 1.5;
+    for (let y = basketTop + 12; y < basketTop + basketH; y += 11) {
+      ctx.beginPath();
+      ctx.moveTo(bx - basketW / 2 + 3, y);
+      ctx.lineTo(bx + basketW / 2 - 3, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    initWithSource(c, "balon_demo_3d", true);
+
+    // Draw crisp initial mask for the procedural demo balloon so first-click preview is razor-sharp
+    const sx = state.w / W, sy = state.h / H;
+    maskCtx.clearRect(0, 0, state.w, state.h);
+    maskCtx.save();
+    maskCtx.scale(sx, sy);
+    maskCtx.fillStyle = "#ffffff";
+    maskCtx.beginPath();
+    maskCtx.moveTo(bx - R * 0.24, by + R * 1.18);
+    maskCtx.bezierCurveTo(bx - R * 0.42, by + R * 0.78, bx - R * 1.08, by + R * 0.32, bx - R * 1.02, by - R * 0.18);
+    maskCtx.bezierCurveTo(bx - R * 0.96, by - R * 0.88, bx - R * 0.45, by - R * 1.08, bx, by - R * 1.08);
+    maskCtx.bezierCurveTo(bx + R * 0.45, by - R * 1.08, bx + R * 0.96, by - R * 0.88, bx + R * 1.02, by - R * 0.18);
+    maskCtx.bezierCurveTo(bx + R * 1.08, by + R * 0.32, bx + R * 0.42, by + R * 0.78, bx + R * 0.24, by + R * 1.18);
+    maskCtx.closePath();
+    maskCtx.fill();
+    maskCtx.fillRect(bx - R * 0.24, by + R * 1.16, R * 0.48, basketTop - (by + R * 1.16) + 4);
+    maskCtx.beginPath();
+    maskCtx.roundRect(bx - basketW / 2 - 2, basketTop - 2, basketW + 4, basketH + 4, 8);
+    maskCtx.fill();
+    maskCtx.restore();
+    rebuildLayersFromMask();
+  }
+
+  // RGB -> perceptual Lab-like space (fast & accurate enough for segmentation)
+  function rgbToLabFast(r, g, b) {
+    // sRGB -> linear approx -> Oklab-like or YCbCr weighted
+    const L = 0.299 * r + 0.587 * g + 0.114 * b;
+    const a = (r - g) * 0.75;
+    const bCh = (0.5 * (r + g) - b) * 0.70;
+    return [L, a, bCh];
+  }
+
+  // Smart client-side Auto-Mask (Iterative Foreground vs Background K-means / GrabCut-style segmentation)
+  function runAutoMask() {
+    if (!state.hasImage) return;
+    showToast(true, "Analizuje pierwszy plan i oczyszczam tlo...");
+    pushUndoSnapshot();
+
+    setTimeout(() => {
+      const W = state.w, H = state.h;
+      const segMax = 160;
+      const scale = Math.min(1, segMax / Math.max(W, H));
+      const sw = Math.max(32, Math.round(W * scale));
+      const sh = Math.max(32, Math.round(H * scale));
+
+      const tmp = document.createElement("canvas");
+      tmp.width = sw;
+      tmp.height = sh;
+      const tctx = tmp.getContext("2d", { willReadFrequently: true });
+      tctx.drawImage(srcCanvas, 0, 0, sw, sh);
+      const data = tctx.getImageData(0, 0, sw, sh).data;
+
+      const N = sw * sh;
+      const L = new Float32Array(N);
+      const A = new Float32Array(N);
+      const B = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const idx = i * 4;
+        const lab = rgbToLabFast(data[idx], data[idx + 1], data[idx + 2]);
+        L[i] = lab[0];
+        A[i] = lab[1];
+        B[i] = lab[2];
+      }
+
+      // Helper: fast K-means on an index list
+      function fitClusters(indices, K) {
+        const cL = new Float32Array(K), cA = new Float32Array(K), cB = new Float32Array(K);
+        const sL = new Float32Array(K), sA = new Float32Array(K), sB = new Float32Array(K);
+        const cnt = new Int32Array(K);
+        if (indices.length === 0) return { K: 0, cL, cA, cB, cnt };
+        const effK = Math.min(K, indices.length);
+        for (let k = 0; k < effK; k++) {
+          const idx = indices[Math.floor(((k + 0.5) * indices.length) / effK)];
+          cL[k] = L[idx]; cA[k] = A[idx]; cB[k] = B[idx];
+        }
+        for (let it = 0; it < 6; it++) {
+          sL.fill(0); sA.fill(0); sB.fill(0); cnt.fill(0);
+          for (let s = 0; s < indices.length; s++) {
+            const i = indices[s];
+            let bestK = 0, bestD = 1e18;
+            for (let k = 0; k < effK; k++) {
+              const dL = L[i] - cL[k], dA = A[i] - cA[k], dB = B[i] - cB[k];
+              const d = dL * dL * 0.75 + dA * dA * 1.45 + dB * dB * 1.45;
+              if (d < bestD) { bestD = d; bestK = k; }
+            }
+            sL[bestK] += L[i]; sA[bestK] += A[i]; sB[bestK] += B[i]; cnt[bestK]++;
+          }
+          for (let k = 0; k < effK; k++) {
+            if (cnt[k] > 0) {
+              cL[k] = sL[k] / cnt[k]; cA[k] = sA[k] / cnt[k]; cB[k] = sB[k] / cnt[k];
+            }
+          }
+        }
+        return { K: effK, cL, cA, cB, cnt };
+      }
+
+      function minDistToModel(i, model) {
+        let best = 1e18;
+        for (let k = 0; k < model.K; k++) {
+          if (model.cnt[k] === 0) continue;
+          const dL = L[i] - model.cL[k], dA = A[i] - model.cA[k], dB = B[i] - model.cB[k];
+          const d = Math.sqrt(dL * dL * 0.75 + dA * dA * 1.45 + dB * dB * 1.45);
+          if (d < best) best = d;
+        }
+        return best;
+      }
+
+      // 1. Border background seed + center foreground seed
+      const bgSeed = [];
+      const fgSeed = [];
+      const padX = Math.max(4, Math.round(sw * 0.08));
+      const padY = Math.max(4, Math.round(sh * 0.08));
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const i = y * sw + x;
+          const isBorder = y < padY || x < padX || x >= sw - padX || (y >= sh - padY && (x < sw * 0.25 || x > sw * 0.75));
+          if (isBorder) {
+            if (((x + y) & 1) === 0) bgSeed.push(i);
+          } else {
+            const nx = (x / sw - 0.50) / 0.24;
+            const ny = (y / sh - 0.48) / 0.28;
+            if (nx * nx + ny * ny < 1.0 && ((x + y) & 1) === 0) {
+              fgSeed.push(i);
+            }
+          }
+        }
+      }
+
+      let bgModel = fitClusters(bgSeed, 8);
+
+      // Compute initial bg-contrast score to refine initial foreground seed (keep top salient center pixels)
+      const dBgInit = new Float32Array(N);
+      const fgScored = [];
+      for (let s = 0; s < fgSeed.length; s++) {
+        const i = fgSeed[s];
+        const d = minDistToModel(i, bgModel);
+        dBgInit[i] = d;
+        fgScored.push([d, i]);
+      }
+      fgScored.sort((a, b) => b[0] - a[0]);
+      // Top 55% most bg-distinct pixels inside central ellipse form pure foreground seed
+      const pureFgSeed = fgScored.slice(0, Math.max(40, Math.floor(fgScored.length * 0.55))).map((p) => p[1]);
+      let fgModel = fitClusters(pureFgSeed, 6);
+
+      // 2. Iterative Foreground vs Background GrabCut-style refinement (3 passes)
+      let prob = new Float32Array(N);
+      const probTmp = new Float32Array(N);
+
+      for (let pass = 0; pass < 3; pass++) {
+        for (let y = 0; y < sh; y++) {
+          const ny = (y / sh - 0.50) / 0.40;
+          for (let x = 0; x < sw; x++) {
+            const nx = (x / sw - 0.50) / 0.36;
+            const i = y * sw + x;
+            const dBg = minDistToModel(i, bgModel);
+            const dFg = minDistToModel(i, fgModel);
+
+            const centerP = Math.exp(-0.5 * (nx * nx + ny * ny));
+            const edgeDist = Math.min(x / sw, (sw - 1 - x) / sw, y / sh);
+            const borderPen = edgeDist < 0.06 ? (0.06 - edgeDist) * 320 : 0;
+
+            // Positive => foreground, negative => background
+            const margin = (dBg - 1.05 * dFg) + (centerP - 0.38) * 14 - borderPen;
+            prob[i] = 1 / (1 + Math.exp(-margin / 9.0));
+          }
+        }
+
+        // Spatial smoothing (2 passes of 3x3 box blur on prob for clean coherent regions)
+        for (let sm = 0; sm < 2; sm++) {
+          for (let y = 0; y < sh; y++) {
+            for (let x = 0; x < sw; x++) {
+              let acc = 0, c = 0;
+              for (let dy = -1; dy <= 1; dy++) {
+                const yy = y + dy;
+                if (yy < 0 || yy >= sh) continue;
+                for (let dx = -1; dx <= 1; dx++) {
+                  const xx = x + dx;
+                  if (xx < 0 || xx >= sw) continue;
+                  acc += prob[yy * sw + xx];
+                  c++;
+                }
+              }
+              probTmp[y * sw + x] = acc / c;
+            }
+          }
+          prob.set(probTmp);
+        }
+
+        if (pass < 2) {
+          const nextFg = [], nextBg = [];
+          for (let i = 0; i < N; i += 2) {
+            if (prob[i] > 0.60) nextFg.push(i);
+            else if (prob[i] < 0.35) nextBg.push(i);
+          }
+          if (nextFg.length > 50) fgModel = fitClusters(nextFg, 6);
+          if (nextBg.length > 80) bgModel = fitClusters(nextBg, 8);
+        }
+      }
+
+      let bin = new Uint8Array(N);
+      for (let i = 0; i < N; i++) {
+        bin[i] = prob[i] >= 0.50 ? 1 : 0;
+      }
+
+      // Morphological closing (dilate then erode)
+      function morph(src, dilate) {
+        const out = new Uint8Array(N);
+        for (let y = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++) {
+            let val = dilate ? 0 : 1;
+            for (let dy = -1; dy <= 1; dy++) {
+              const yy = y + dy;
+              if (yy < 0 || yy >= sh) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx;
+                if (xx < 0 || xx >= sw) continue;
+                const v = src[yy * sw + xx];
+                if (dilate ? v === 1 : v === 0) { val = dilate ? 1 : 0; break; }
+              }
+              if (val === (dilate ? 1 : 0)) break;
+            }
+            out[y * sw + x] = val;
+          }
+        }
+        return out;
+      }
+      bin = morph(morph(bin, true), false);
+
+      // Connected components: keep main central foreground region(s)
+      const labels = new Int32Array(N);
+      const compSizes = [0];
+      const compCentral = [0];
+      let nextLabel = 1;
+      const queue = new Int32Array(N);
+
+      for (let i = 0; i < N; i++) {
+        if (bin[i] === 1 && labels[i] === 0) {
+          const lbl = nextLabel++;
+          let head = 0, tail = 0, size = 0, centralHits = 0;
+          queue[tail++] = i;
+          labels[i] = lbl;
+          while (head < tail) {
+            const cur = queue[head++];
+            size++;
+            const cx = cur % sw, cy = (cur - cx) / sw;
+            if (cx > sw * 0.20 && cx < sw * 0.80 && cy > sh * 0.14 && cy < sh * 0.88) centralHits++;
+            const nbs = [
+              cx > 0 ? cur - 1 : -1,
+              cx < sw - 1 ? cur + 1 : -1,
+              cy > 0 ? cur - sw : -1,
+              cy < sh - 1 ? cur + sw : -1
+            ];
+            for (let j = 0; j < 4; j++) {
+              const nb = nbs[j];
+              if (nb >= 0 && bin[nb] === 1 && labels[nb] === 0) {
+                labels[nb] = lbl;
+                queue[tail++] = nb;
+              }
+            }
+          }
+          compSizes.push(size);
+          compCentral.push(centralHits);
+        }
+      }
+
+      let bestComp = 0, bestRank = 0;
+      for (let l = 1; l < nextLabel; l++) {
+        const rank = compCentral[l] * 2 + compSizes[l] * 0.4;
+        if (rank > bestRank) { bestRank = rank; bestComp = l; }
+      }
+
+      const keep = new Uint8Array(nextLabel);
+      if (bestComp > 0) {
+        keep[bestComp] = 1;
+        for (let l = 1; l < nextLabel; l++) {
+          if (compCentral[l] > 20 && compSizes[l] >= compSizes[bestComp] * 0.15) {
+            keep[l] = 1;
+          }
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        bin[i] = keep[labels[i]] ? 1 : 0;
+      }
+
+      // Flood-fill background from outer image border to close any enclosed interior holes
+      const bgVisited = new Uint8Array(N);
+      let head = 0, tail = 0;
+      for (let x = 0; x < sw; x++) {
+        for (const y of [0, sh - 1]) {
+          const idx = y * sw + x;
+          if (bin[idx] === 0 && !bgVisited[idx]) { bgVisited[idx] = 1; queue[tail++] = idx; }
+        }
+      }
+      for (let y = 0; y < sh; y++) {
+        for (const x of [0, sw - 1]) {
+          const idx = y * sw + x;
+          if (bin[idx] === 0 && !bgVisited[idx]) { bgVisited[idx] = 1; queue[tail++] = idx; }
+        }
+      }
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % sw, cy = (cur - cx) / sw;
+        const nbs = [
+          cx > 0 ? cur - 1 : -1,
+          cx < sw - 1 ? cur + 1 : -1,
+          cy > 0 ? cur - sw : -1,
+          cy < sh - 1 ? cur + sw : -1
+        ];
+        for (let j = 0; j < 4; j++) {
+          const nb = nbs[j];
+          if (nb >= 0 && bin[nb] === 0 && !bgVisited[nb]) {
+            bgVisited[nb] = 1;
+            queue[tail++] = nb;
+          }
+        }
+      }
+
+      // Write mask to small canvas then smoothly upscale to maskCanvas
+      const mSmall = document.createElement("canvas");
+      mSmall.width = sw;
+      mSmall.height = sh;
+      const msCtx = mSmall.getContext("2d");
+      const mImg = msCtx.createImageData(sw, sh);
+      for (let i = 0; i < N; i++) {
+        const isFg = bgVisited[i] === 0;
+        const p = i * 4;
+        mImg.data[p] = 255;
+        mImg.data[p + 1] = 255;
+        mImg.data[p + 2] = 255;
+        mImg.data[p + 3] = isFg ? 255 : 0;
+      }
+      msCtx.putImageData(mImg, 0, 0);
+
+      maskCtx.clearRect(0, 0, W, H);
+      maskCtx.save();
+      maskCtx.imageSmoothingEnabled = true;
+      maskCtx.filter = "blur(2px)";
+      maskCtx.drawImage(mSmall, 0, 0, W, H);
+      maskCtx.restore();
+
+      const fullMask = maskCtx.getImageData(0, 0, W, H);
+      const md = fullMask.data;
+      for (let i = 3; i < md.length; i += 4) {
+        const a = md[i];
+        md[i] = a < 70 ? 0 : (a > 185 ? 255 : Math.round(((a - 70) / 115) * 255));
+      }
+      maskCtx.putImageData(fullMask, 0, 0);
+
+      rebuildLayersFromMask();
+      showToast(false);
+    }, 16);
+  }
+
+  // Landscape preset: smooth lower-third foreground gradient
+  function runLandscapeMask() {
+    if (!state.hasImage) return;
+    pushUndoSnapshot();
+    const W = state.w, H = state.h;
+    maskCtx.clearRect(0, 0, W, H);
+    const grad = maskCtx.createLinearGradient(0, H * 0.52, 0, H * 0.78);
+    grad.addColorStop(0, "rgba(255,255,255,0)");
+    grad.addColorStop(1, "rgba(255,255,255,1)");
+    maskCtx.fillStyle = grad;
+    maskCtx.fillRect(0, 0, W, H);
+    rebuildLayersFromMask();
+  }
+
+  function clearMask() {
+    if (!state.hasImage) return;
+    pushUndoSnapshot();
+    maskCtx.clearRect(0, 0, state.w, state.h);
+    rebuildLayersFromMask();
+  }
+
+  // Build feathered foreground canvas + clean inpainted background canvas (multi-scale pull-push pyramid)
+  function rebuildLayersFromMask() {
+    if (!state.hasImage) return;
+    const W = state.w, H = state.h;
+
+    // 1. Feathered mask
+    featherMaskCtx.clearRect(0, 0, W, H);
+    featherMaskCtx.save();
+    if (state.feather > 0) {
+      featherMaskCtx.filter = "blur(" + state.feather + "px)";
+    }
+    featherMaskCtx.drawImage(maskCanvas, 0, 0);
+    featherMaskCtx.restore();
+
+    // 2. Foreground cutout
+    fgCtx.clearRect(0, 0, W, H);
+    fgCtx.globalCompositeOperation = "source-over";
+    fgCtx.drawImage(srcCanvas, 0, 0);
+    fgCtx.globalCompositeOperation = "destination-in";
+    fgCtx.drawImage(featherMaskCanvas, 0, 0);
+    fgCtx.globalCompositeOperation = "source-over";
+
+    // Compute mask coverage %
+    const mData = maskCtx.getImageData(0, 0, W, H).data;
+    let fgCount = 0;
+    const total = W * H;
+    for (let i = 3; i < mData.length; i += 16) { // sample every 4th pixel for speed
+      if (mData[i] > 60) fgCount++;
+    }
+    const pct = Math.round((fgCount / (total / 4)) * 100);
+    badgeMask.textContent = "Maska: " + pct + "%";
+
+    // 3. Clean Inpainted Background (fast multi-scale pull-push pyramid at max 512px, blended into full-res src)
+    buildInpaintedBackground(pct);
+    renderFrameNow();
+  }
+
+  function buildInpaintedBackground(maskPct) {
+    const W = state.w, H = state.h;
+    bgCtx.clearRect(0, 0, W, H);
+    bgCtx.drawImage(srcCanvas, 0, 0);
+
+    if (maskPct <= 0 || maskPct >= 99) return;
+
+    const pyrMax = 420;
+    const scale = Math.min(1, pyrMax / Math.max(W, H));
+    const pw = Math.max(16, Math.round(W * scale));
+    const ph = Math.max(16, Math.round(H * scale));
+
+    // Downsample src and mask
+    const sC = document.createElement("canvas");
+    sC.width = pw; sC.height = ph;
+    const sCtx = sC.getContext("2d", { willReadFrequently: true });
+    sCtx.drawImage(srcCanvas, 0, 0, pw, ph);
+    const sPix = sCtx.getImageData(0, 0, pw, ph).data;
+
+    const mC = document.createElement("canvas");
+    mC.width = pw; mC.height = ph;
+    const mCtx = mC.getContext("2d", { willReadFrequently: true });
+    mCtx.drawImage(maskCanvas, 0, 0, pw, ph);
+    const mPix = mCtx.getImageData(0, 0, pw, ph).data;
+
+    // Dilate mask by 5 px at pyramid res so halo fringes are completely removed
+    const dilR = 5;
+    const rawHole = new Uint8Array(pw * ph);
+    for (let i = 0; i < pw * ph; i++) {
+      rawHole[i] = mPix[i * 4 + 3] > 24 ? 1 : 0;
+    }
+    // Separable horizontal + vertical dilation
+    const tmpHole = new Uint8Array(pw * ph);
+    for (let y = 0; y < ph; y++) {
+      const row = y * pw;
+      for (let x = 0; x < pw; x++) {
+        let hit = 0;
+        const x0 = Math.max(0, x - dilR), x1 = Math.min(pw - 1, x + dilR);
+        for (let xx = x0; xx <= x1; xx++) {
+          if (rawHole[row + xx]) { hit = 1; break; }
+        }
+        tmpHole[row + x] = hit;
+      }
+    }
+    const hole = new Uint8Array(pw * ph);
+    for (let y = 0; y < ph; y++) {
+      const y0 = Math.max(0, y - dilR), y1 = Math.min(ph - 1, y + dilR);
+      for (let x = 0; x < pw; x++) {
+        let hit = 0;
+        for (let yy = y0; yy <= y1; yy++) {
+          if (tmpHole[yy * pw + x]) { hit = 1; break; }
+        }
+        hole[y * pw + x] = hit;
+      }
+    }
+
+    // Build pull-push pyramid levels: each level holds Float32Array [r,g,b,w]
+    const levels = [];
+    const l0 = { w: pw, h: ph, d: new Float32Array(pw * ph * 4) };
+    for (let i = 0; i < pw * ph; i++) {
+      const o = i * 4;
+      if (hole[i]) {
+        l0.d[o] = 0; l0.d[o + 1] = 0; l0.d[o + 2] = 0; l0.d[o + 3] = 0;
+      } else {
+        l0.d[o] = sPix[o]; l0.d[o + 1] = sPix[o + 1]; l0.d[o + 2] = sPix[o + 2]; l0.d[o + 3] = 1;
+      }
+    }
+    levels.push(l0);
+
+    // Pull (downsample until 2x2 or all pixels valid)
+    while (levels[levels.length - 1].w > 2 && levels[levels.length - 1].h > 2) {
+      const prev = levels[levels.length - 1];
+      const nw = Math.max(1, Math.ceil(prev.w / 2));
+      const nh = Math.max(1, Math.ceil(prev.h / 2));
+      const nd = new Float32Array(nw * nh * 4);
+      for (let y = 0; y < nh; y++) {
+        for (let x = 0; x < nw; x++) {
+          let sr = 0, sg = 0, sb = 0, sw = 0;
+          for (let dy = 0; dy < 2; dy++) {
+            const py = Math.min(prev.h - 1, y * 2 + dy);
+            for (let dx = 0; dx < 2; dx++) {
+              const px = Math.min(prev.w - 1, x * 2 + dx);
+              const po = (py * prev.w + px) * 4;
+              const w = prev.d[po + 3];
+              if (w > 0) {
+                sr += prev.d[po] * w;
+                sg += prev.d[po + 1] * w;
+                sb += prev.d[po + 2] * w;
+                sw += w;
+              }
+            }
+          }
+          const no = (y * nw + x) * 4;
+          if (sw > 0) {
+            nd[no] = sr / sw; nd[no + 1] = sg / sw; nd[no + 2] = sb / sw; nd[no + 3] = 1;
+          }
+        }
+      }
+      levels.push({ w: nw, h: nh, d: nd });
+    }
+
+    // Push (upsample & fill holes)
+    for (let li = levels.length - 2; li >= 0; li--) {
+      const cur = levels[li];
+      const coarse = levels[li + 1];
+      for (let y = 0; y < cur.h; y++) {
+        const fy = (y + 0.5) / 2 - 0.5;
+        const y0 = Math.max(0, Math.min(coarse.h - 1, Math.floor(fy)));
+        const y1 = Math.max(0, Math.min(coarse.h - 1, y0 + 1));
+        const wy = Math.max(0, Math.min(1, fy - y0));
+        for (let x = 0; x < cur.w; x++) {
+          const co = (y * cur.w + x) * 4;
+          if (cur.d[co + 3] > 0) continue;
+          const fx = (x + 0.5) / 2 - 0.5;
+          const x0 = Math.max(0, Math.min(coarse.w - 1, Math.floor(fx)));
+          const x1 = Math.max(0, Math.min(coarse.w - 1, x0 + 1));
+          const wx = Math.max(0, Math.min(1, fx - x0));
+
+          const i00 = (y0 * coarse.w + x0) * 4;
+          const i10 = (y0 * coarse.w + x1) * 4;
+          const i01 = (y1 * coarse.w + x0) * 4;
+          const i11 = (y1 * coarse.w + x1) * 4;
+          const w00 = (1 - wx) * (1 - wy), w10 = wx * (1 - wy), w01 = (1 - wx) * wy, w11 = wx * wy;
+          cur.d[co]     = coarse.d[i00] * w00 + coarse.d[i10] * w10 + coarse.d[i01] * w01 + coarse.d[i11] * w11;
+          cur.d[co + 1] = coarse.d[i00 + 1] * w00 + coarse.d[i10 + 1] * w10 + coarse.d[i01 + 1] * w01 + coarse.d[i11 + 1] * w11;
+          cur.d[co + 2] = coarse.d[i00 + 2] * w00 + coarse.d[i10 + 2] * w10 + coarse.d[i01 + 2] * w01 + coarse.d[i11 + 2] * w11;
+          cur.d[co + 3] = 1;
+        }
+      }
+    }
+
+    // Write filled hole pixels to small canvas with soft alpha only where hole=1
+    const fillC = document.createElement("canvas");
+    fillC.width = pw; fillC.height = ph;
+    const fillCtx = fillC.getContext("2d");
+    const outImg = fillCtx.createImageData(pw, ph);
+    for (let i = 0; i < pw * ph; i++) {
+      const o = i * 4;
+      outImg.data[o]     = Math.min(255, Math.max(0, Math.round(l0.d[o])));
+      outImg.data[o + 1] = Math.min(255, Math.max(0, Math.round(l0.d[o + 1])));
+      outImg.data[o + 2] = Math.min(255, Math.max(0, Math.round(l0.d[o + 2])));
+      outImg.data[o + 3] = hole[i] ? 255 : 0;
+    }
+    fillCtx.putImageData(outImg, 0, 0);
+
+    // Composite smoothly over full-res bgCanvas so untouched background stays 100% razor-sharp!
+    bgCtx.save();
+    bgCtx.filter = "blur(3px)";
+    bgCtx.drawImage(fillC, 0, 0, W, H);
+    bgCtx.restore();
+  }
+
+  // =========================================================================
+  // RENDERERS: MODE 1 (PARALLAX 2.5D) & MODE 2 (OUT OF BOUNDS 3D FRAME)
+  // =========================================================================
+
+  function drawParallaxFrame(ctx, W, H, phase) {
+    ctx.clearRect(0, 0, W, H);
+    const d = state.depth; // 0.10 .. 1.0
+
+    let dx = 0, dy = 0, dzBg = 0, dzFg = 0;
+    if (state.motion === "orbit") {
+      dx = Math.sin(phase);
+      dy = Math.cos(phase) * 0.48;
+      dzFg = Math.sin(phase) * 0.015 * d;
+    } else if (state.motion === "horizontal") {
+      dx = Math.sin(phase);
+      dy = 0;
+    } else if (state.motion === "zoom") {
+      const p = 0.5 - 0.5 * Math.cos(phase); // smooth 0 -> 1 -> 0
+      dx = Math.sin(phase) * 0.22;
+      dy = -0.10 * p;
+      dzBg = 0.025 * d * p;
+      dzFg = 0.125 * d * p;
+    } else if (state.motion === "float") {
+      dx = Math.sin(phase) * 0.35;
+      dy = Math.sin(phase * 2) * 0.65;
+      dzFg = 0.02 * d * Math.cos(phase);
+    }
+
+    // Shift magnitudes in pixels (scaled by image size & depth)
+    const maxBgShiftX = W * 0.022 * d;
+    const maxBgShiftY = H * 0.018 * d;
+    const maxFgShiftX = W * 0.036 * d;
+    const maxFgShiftY = H * 0.026 * d;
+
+    // Overscan so edges never show black gaps
+    const baseZoom = 1.02 + 0.085 * d;
+    const bgScale = baseZoom + dzBg;
+    const fgScale = baseZoom + 0.028 * d + dzFg;
+
+    // Draw clean background moving opposite to camera
+    ctx.save();
+    ctx.translate(W * 0.5 - dx * maxBgShiftX, H * 0.5 - dy * maxBgShiftY);
+    ctx.scale(bgScale, bgScale);
+    ctx.drawImage(bgCanvas, -W * 0.5, -H * 0.5, W, H);
+    ctx.restore();
+
+    // Subtle depth shadow behind foreground for extra separation
+    ctx.save();
+    ctx.translate(W * 0.5 + dx * maxFgShiftX, H * 0.5 + dy * maxFgShiftY);
+    ctx.scale(fgScale, fgScale);
+    ctx.shadowColor = "rgba(0,0,0,0.34)";
+    ctx.shadowBlur = 18 * d;
+    ctx.shadowOffsetX = -dx * 10 * d;
+    ctx.shadowOffsetY = 8 * d;
+    ctx.drawImage(fgCanvas, -W * 0.5, -H * 0.5, W, H);
+    ctx.restore();
+
+    // Subtle cinematic edge vignette
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.35, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(0,0,0,0.22)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawOutOfBoundsFrame(ctx, W, H) {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Studio backdrop
+    if (state.backdrop !== "transparent") {
+      const cx = W * 0.5, cy = H * 0.48, rad = Math.max(W, H) * 0.72;
+      const g = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.08, cx, cy, rad);
+      if (state.backdrop === "graphite") {
+        g.addColorStop(0, "#2f3847");
+        g.addColorStop(0.6, "#1b212b");
+        g.addColorStop(1, "#0d1016");
+      } else if (state.backdrop === "navy") {
+        g.addColorStop(0, "#213c66");
+        g.addColorStop(0.6, "#12213b");
+        g.addColorStop(1, "#070d1a");
+      } else if (state.backdrop === "cream") {
+        g.addColorStop(0, "#f9f4ea");
+        g.addColorStop(0.65, "#e6dac4");
+        g.addColorStop(1, "#cfc0a5");
+      } else {
+        g.addColorStop(0, "#222222");
+        g.addColorStop(1, "#050505");
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Photo scale inside canvas (leaves studio margin around the tilted frame so subject can pop out generously!)
+    const photoScale = 0.88;
+    const drawW = W * photoScale;
+    const drawH = H * photoScale;
+    const photoX = (W - drawW) * 0.5;
+    const photoY = (H - drawH) * 0.5;
+
+    // Frame geometry
+    const fScale = state.frameScale; // 0.55 .. 0.90
+    const innerW = drawW * fScale;
+    const innerH = drawH * fScale;
+    const fcx = W * 0.5 + W * state.frameOffsetX;
+    const fcy = H * 0.5 + H * state.frameOffsetY;
+    const radAngle = (state.angleDeg * Math.PI) / 180;
+
+    const border = state.borderPx * (Math.min(W, H) / 720);
+    const bottomBorder = state.frameStyle === "polaroid" ? border * 2.85 : border;
+    const outerX = -innerW * 0.5 - border;
+    const outerY = -innerH * 0.5 - border;
+    const outerW = innerW + border * 2;
+    const outerH = innerH + border + bottomBorder;
+
+    const sStr = state.shadowStrength;
+
+    // 2. Outer frame + realistic studio drop shadow
+    ctx.save();
+    ctx.translate(fcx, fcy);
+    ctx.rotate(radAngle);
+
+    if (sStr > 0) {
+      ctx.shadowColor = "rgba(0,0,0," + (0.62 * sStr).toFixed(3) + ")";
+      ctx.shadowBlur = 42 * sStr;
+      ctx.shadowOffsetX = 12 * sStr;
+      ctx.shadowOffsetY = 22 * sStr;
+    }
+
+    if (state.frameStyle === "white" || state.frameStyle === "polaroid") {
+      const fg = ctx.createLinearGradient(outerX, outerY, outerX + outerW, outerY + outerH);
+      fg.addColorStop(0, "#fbfaf7");
+      fg.addColorStop(1, "#eae6dc");
+      ctx.fillStyle = fg;
+    } else if (state.frameStyle === "wood") {
+      const fg = ctx.createLinearGradient(outerX, outerY, outerX + outerW, outerY + outerH);
+      fg.addColorStop(0, "#593b27");
+      fg.addColorStop(0.35, "#362114");
+      fg.addColorStop(0.7, "#4f3320");
+      fg.addColorStop(1, "#26160d");
+      ctx.fillStyle = fg;
+    } else {
+      // gold
+      const fg = ctx.createLinearGradient(outerX, outerY, outerX + outerW, outerY + outerH);
+      fg.addColorStop(0, "#f2d68d");
+      fg.addColorStop(0.32, "#bd8e34");
+      fg.addColorStop(0.68, "#f7df9c");
+      fg.addColorStop(1, "#8f651d");
+      ctx.fillStyle = fg;
+    }
+    ctx.fillRect(outerX, outerY, outerW, outerH);
+
+    // Clear shadow before inner bevels
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+
+    // Subtle outer hairline highlight
+    ctx.strokeStyle = state.frameStyle === "wood" ? "rgba(255,215,175,0.22)" : "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(outerX + 0.75, outerY + 0.75, outerW - 1.5, outerH - 1.5);
+
+    // 3. Clipped photo inside the tilted frame aperture (drawn upright so it aligns 1:1 with pop-out foreground!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-innerW * 0.5, -innerH * 0.5, innerW, innerH);
+    ctx.clip();
+
+    // Un-rotate and un-translate to draw upright photo aligned with stage
+    ctx.rotate(-radAngle);
+    ctx.translate(-fcx, -fcy);
+    ctx.drawImage(srcCanvas, photoX, photoY, drawW, drawH);
+    ctx.restore();
+
+    // Subtle inner frame edge shadow
+    ctx.strokeStyle = "rgba(0,0,0,0.30)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-innerW * 0.5, -innerH * 0.5, innerW, innerH);
+    ctx.restore();
+
+    // 4. Subject's soft 3D shadow cast onto the frame border + photo (clipped to outer frame!)
+    if (sStr > 0) {
+      ctx.save();
+      ctx.translate(fcx, fcy);
+      ctx.rotate(radAngle);
+      ctx.beginPath();
+      ctx.rect(outerX, outerY, outerW, outerH);
+      ctx.clip();
+      ctx.rotate(-radAngle);
+      ctx.translate(-fcx, -fcy);
+
+      // Build black silhouette of foreground in shadowTempCanvas
+      shadowTempCtx.clearRect(0, 0, W, H);
+      shadowTempCtx.globalCompositeOperation = "source-over";
+      shadowTempCtx.drawImage(fgCanvas, 0, 0);
+      shadowTempCtx.globalCompositeOperation = "source-in";
+      shadowTempCtx.fillStyle = "rgba(0,0,0," + (0.58 * sStr).toFixed(3) + ")";
+      shadowTempCtx.fillRect(0, 0, W, H);
+      shadowTempCtx.globalCompositeOperation = "source-over";
+
+      ctx.filter = "blur(" + Math.round(14 * sStr + 2) + "px)";
+      ctx.drawImage(shadowTempCanvas, photoX + 14 * sStr, photoY + 18 * sStr, drawW, drawH);
+      ctx.filter = "none";
+      ctx.restore();
+    }
+
+    // 5. Pop-out foreground subject ON TOP of the frame!
+    ctx.drawImage(fgCanvas, photoX, photoY, drawW, drawH);
+  }
+
+  // Mask edit overlay view
+  function drawMaskEditView(ctx, W, H) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(srcCanvas, 0, 0, W, H);
+
+    // Dim background slightly and tint foreground bright emerald green
+    ctx.save();
+    ctx.fillStyle = "rgba(8,12,18,0.42)";
+    ctx.fillRect(0, 0, W, H);
+
+    shadowTempCtx.clearRect(0, 0, W, H);
+    shadowTempCtx.globalCompositeOperation = "source-over";
+    shadowTempCtx.drawImage(featherMaskCanvas, 0, 0);
+    shadowTempCtx.globalCompositeOperation = "source-in";
+    shadowTempCtx.fillStyle = "rgba(52,225,130,0.48)";
+    shadowTempCtx.fillRect(0, 0, W, H);
+    shadowTempCtx.globalCompositeOperation = "source-over";
+
+    // Draw sharp un-dimmed subject + green highlight
+    ctx.drawImage(fgCanvas, 0, 0, W, H);
+    ctx.drawImage(shadowTempCanvas, 0, 0, W, H);
+    ctx.restore();
+  }
+
+  function renderFrameNow() {
+    if (!state.hasImage) return;
+    if (state.showMask || state.tool !== "view") {
+      drawMaskEditView(stageCtx, state.w, state.h);
+    } else if (state.mode === "parallax") {
+      drawParallaxFrame(stageCtx, state.w, state.h, state.phase);
+    } else {
+      drawOutOfBoundsFrame(stageCtx, state.w, state.h);
+    }
+  }
+
+  // Real-time animation loop for Parallax 2.5D
+  function animLoop(ts) {
+    if (!state.lastTs) state.lastTs = ts;
+    const dt = Math.min(0.1, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+
+    if (state.hasImage && state.mode === "parallax" && state.playing && !state.isRecording && state.tool === "view" && !state.showMask) {
+      // Full 2*PI cycle takes (6 / speed) seconds in preview
+      state.phase = (state.phase + dt * ((Math.PI * 2) / 6) * state.speed) % (Math.PI * 2);
+      drawParallaxFrame(stageCtx, state.w, state.h, state.phase);
+    }
+    requestAnimationFrame(animLoop);
+  }
+  requestAnimationFrame(animLoop);
+
+  // =========================================================================
+  // BRUSH PAINTING (MOUSE + TOUCH via Pointer Events)
+  // =========================================================================
+
+  function getCanvasCoords(ev) {
+    const rect = stageCanvas.getBoundingClientRect();
+    const x = ((ev.clientX - rect.left) / rect.width) * state.w;
+    const y = ((ev.clientY - rect.top) / rect.height) * state.h;
+    return { x, y, rect };
+  }
+
+  function updateBrushRing(ev) {
+    if (state.tool === "view" || !state.hasImage) {
+      brushRing.style.display = "none";
+      return;
+    }
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    const canvasRect = stageCanvas.getBoundingClientRect();
+    const pxScale = canvasRect.width / state.w;
+    const dia = Math.max(8, state.brushSize * 2 * pxScale);
+    brushRing.style.display = "block";
+    brushRing.style.width = dia + "px";
+    brushRing.style.height = dia + "px";
+    brushRing.style.left = (ev.clientX - wrapRect.left) + "px";
+    brushRing.style.top = (ev.clientY - wrapRect.top) + "px";
+    brushRing.style.borderColor = state.tool === "add" ? "#4ae092" : "#ff6b6b";
+  }
+
+  function paintStroke(p1, p2) {
+    maskCtx.save();
+    maskCtx.lineCap = "round";
+    maskCtx.lineJoin = "round";
+    maskCtx.lineWidth = state.brushSize * 2;
+    if (state.tool === "add") {
+      maskCtx.globalCompositeOperation = "source-over";
+      maskCtx.strokeStyle = "#ffffff";
+    } else {
+      maskCtx.globalCompositeOperation = "destination-out";
+      maskCtx.strokeStyle = "rgba(0,0,0,1)";
+    }
+    maskCtx.beginPath();
+    maskCtx.moveTo(p1.x, p1.y);
+    maskCtx.lineTo(p2.x, p2.y);
+    maskCtx.stroke();
+    maskCtx.restore();
+
+    // Fast live preview during drag (without running full inpainting until pointerup)
+    featherMaskCtx.clearRect(0, 0, state.w, state.h);
+    featherMaskCtx.drawImage(maskCanvas, 0, 0);
+    fgCtx.clearRect(0, 0, state.w, state.h);
+    fgCtx.drawImage(srcCanvas, 0, 0);
+    fgCtx.globalCompositeOperation = "destination-in";
+    fgCtx.drawImage(featherMaskCanvas, 0, 0);
+    fgCtx.globalCompositeOperation = "source-over";
+    drawMaskEditView(stageCtx, state.w, state.h);
+  }
+
+  stageCanvas.addEventListener("pointerdown", (ev) => {
+    if (!state.hasImage || state.tool === "view") return;
+    ev.preventDefault();
+    stageCanvas.setPointerCapture(ev.pointerId);
+    pushUndoSnapshot();
+    state.isPainting = true;
+    const pt = getCanvasCoords(ev);
+    state.lastPt = pt;
+    paintStroke(pt, { x: pt.x + 0.1, y: pt.y + 0.1 });
+  });
+
+  stageCanvas.addEventListener("pointermove", (ev) => {
+    updateBrushRing(ev);
+    if (!state.isPainting) return;
+    ev.preventDefault();
+    const pt = getCanvasCoords(ev);
+    paintStroke(state.lastPt, pt);
+    state.lastPt = pt;
+  });
+
+  function endPaint(ev) {
+    if (!state.isPainting) return;
+    state.isPainting = false;
+    state.lastPt = null;
+    try { stageCanvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+    rebuildLayersFromMask();
+  }
+  stageCanvas.addEventListener("pointerup", endPaint);
+  stageCanvas.addEventListener("pointercancel", endPaint);
+  stageCanvas.addEventListener("pointerleave", () => { brushRing.style.display = "none"; });
+
+  // =========================================================================
+  // EXPORT: VIDEO (PARALLAX 2.5D) & PNG (OUT OF BOUNDS FRAME)
+  // =========================================================================
+
+  async function saveBlobFile(blob, suggestedName, mimeType, ext) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName,
+          types: [{ description: ext.toUpperCase() + " file", accept: { [mimeType.split(";")[0]]: ["." + ext] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err && err.name === "AbortError") return false;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = suggestedName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  }
+
+  function pickVideoMime() {
+    if (!window.MediaRecorder) return null;
+    const candidates = [
+      { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+      { mime: "video/mp4;codecs=avc1", ext: "mp4" },
+      { mime: "video/mp4", ext: "mp4" },
+      { mime: "video/webm;codecs=vp9", ext: "webm" },
+      { mime: "video/webm;codecs=vp8", ext: "webm" },
+      { mime: "video/webm", ext: "webm" }
+    ];
+    for (const c of candidates) {
+      if (MediaRecorder.isTypeSupported(c.mime)) return c;
+    }
+    return { mime: "", ext: "webm" };
+  }
+
+  async function exportParallaxVideo() {
+    if (!state.hasImage || state.isRecording) return;
+    const picked = pickVideoMime();
+    if (!picked) {
+      videoFormatNote.textContent = "Twoja przegladarka nie obsluguje nagrywania MediaRecorder. Uzyj Chrome lub Edge.";
+      return;
+    }
+
+    state.isRecording = true;
+    btnExportVideo.disabled = true;
+    videoProgressWrap.classList.add("show");
+    videoProgressFill.style.width = "0%";
+    videoProgressText.textContent = "Nagrywanie 0%";
+
+    // Dedicated recording canvas so UI mask toggles don't interfere
+    const recCanvas = document.createElement("canvas");
+    recCanvas.width = state.w;
+    recCanvas.height = state.h;
+    const recCtx = recCanvas.getContext("2d");
+
+    const fps = 30;
+    const totalFrames = state.durationSec * fps;
+    const stream = recCanvas.captureStream(fps);
+    const options = picked.mime ? { mimeType: picked.mime, videoBitsPerSecond: 6000000 } : { videoBitsPerSecond: 6000000 };
+    const recorder = new MediaRecorder(stream, options);
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+    const donePromise = new Promise((resolve) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: picked.mime || "video/webm" }));
+    });
+
+    recorder.start(200);
+    const frameMs = 1000 / fps;
+    const startWall = performance.now();
+
+    for (let f = 0; f < totalFrames; f++) {
+      const phase = (f / totalFrames) * Math.PI * 2;
+      drawParallaxFrame(recCtx, state.w, state.h, phase);
+      // Mirror on stage so user watches recording live
+      stageCtx.drawImage(recCanvas, 0, 0);
+
+      const pct = Math.min(100, Math.round(((f + 1) / totalFrames) * 100));
+      videoProgressFill.style.width = pct + "%";
+      videoProgressText.textContent = "Nagrywanie " + pct + "% (" + picked.ext.toUpperCase() + ")";
+
+      const targetTime = startWall + (f + 1) * frameMs;
+      const wait = Math.max(4, targetTime - performance.now());
+      await new Promise((r) => setTimeout(r, wait));
+    }
+
+    recorder.stop();
+    const blob = await donePromise;
+    const fname = state.fileNameBase + "_paralaks_25d." + picked.ext;
+    await saveBlobFile(blob, fname, blob.type || "video/" + picked.ext, picked.ext);
+
+    videoProgressText.textContent = "Gotowe! Zapisano " + fname + " (" + (blob.size / (1024 * 1024)).toFixed(2) + " MB)";
+    state.isRecording = false;
+    btnExportVideo.disabled = false;
+    setTimeout(() => {
+      if (!state.isRecording) videoProgressWrap.classList.remove("show");
+    }, 4500);
+  }
+
+  async function exportFramePng() {
+    if (!state.hasImage) return;
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = state.w;
+    outCanvas.height = state.h;
+    const outCtx = outCanvas.getContext("2d");
+    drawOutOfBoundsFrame(outCtx, state.w, state.h);
+
+    const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, "image/png"));
+    if (!blob) return;
+    const fname = state.fileNameBase + "_ramka_3d.png";
+    const ok = await saveBlobFile(blob, fname, "image/png", "png");
+    if (ok) {
+      pngStatusNote.textContent = "Zapisano plik " + fname + " (" + Math.round(blob.size / 1024) + " KB).";
+    }
+  }
+
+  // =========================================================================
+  // FILE LOADING (File input, Drag & Drop, Ctrl+V)
+  // =========================================================================
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const base = (file.name || "zdjecie").replace(/\.[^.]+$/, "");
+      initWithSource(img, base);
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  }
+
+  photoInput.addEventListener("change", () => {
+    if (photoInput.files && photoInput.files[0]) {
+      loadFile(photoInput.files[0]);
+      photoInput.value = "";
+    }
+  });
+
+  for (const target of [dropzone, canvasWrap]) {
+    target.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    target.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    target.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadFile(e.dataTransfer.files[0]);
+      }
+    });
+  }
+
+  window.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const f = item.getAsFile();
+        if (f) loadFile(f);
+        break;
+      }
+    }
+  });
+
+  // =========================================================================
+  // UI EVENT WIRING
+  // =========================================================================
+
+  tabParallax.addEventListener("click", () => setMode("parallax"));
+  tabFrame.addEventListener("click", () => setMode("frame"));
+
+  btnPlayPause.addEventListener("click", () => {
+    state.playing = !state.playing;
+    btnPlayPause.textContent = state.playing ? "Pauza" : "Odtworz";
+  });
+
+  btnViewMode.addEventListener("click", () => setTool("view"));
+  btnBrushAdd.addEventListener("click", () => setTool("add"));
+  btnBrushSub.addEventListener("click", () => setTool("sub"));
+  btnUndo.addEventListener("click", undoMask);
+
+  chkShowMask.addEventListener("change", () => {
+    state.showMask = chkShowMask.checked;
+    if (!state.showMask && state.tool !== "view") {
+      state.tool = "view";
+      updateToolButtons();
+    }
+    updateCheckerboard();
+    renderFrameNow();
+  });
+
+  rngBrushSize.addEventListener("input", () => {
+    state.brushSize = Number(rngBrushSize.value);
+    valBrushSize.textContent = state.brushSize + " px";
+  });
+
+  rngFeather.addEventListener("input", () => {
+    state.feather = Number(rngFeather.value);
+    valFeather.textContent = state.feather + " px";
+    rebuildLayersFromMask();
+  });
+
+  btnLoadDemo.addEventListener("click", loadDemoImage);
+  btnDemoHero.addEventListener("click", loadDemoImage);
+  btnAutoMask.addEventListener("click", runAutoMask);
+  btnLandscapeMask.addEventListener("click", runLandscapeMask);
+  btnClearMask.addEventListener("click", clearMask);
+
+  // Parallax controls
+  motionGrid.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-motion]");
+    if (!b) return;
+    state.motion = b.dataset.motion;
+    motionGrid.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+    renderFrameNow();
+  });
+
+  durGrid.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-dur]");
+    if (!b) return;
+    state.durationSec = Number(b.dataset.dur);
+    durGrid.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+  });
+
+  rngDepth.addEventListener("input", () => {
+    const v = Number(rngDepth.value);
+    state.depth = v / 100;
+    valDepth.textContent = v + "%";
+    renderFrameNow();
+  });
+
+  rngSpeed.addEventListener("input", () => {
+    const v = Number(rngSpeed.value) / 100;
+    state.speed = v;
+    valSpeed.textContent = v.toFixed(1) + "x";
+  });
+
+  btnExportVideo.addEventListener("click", exportParallaxVideo);
+
+  // Frame controls
+  frameStyleGrid.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-fstyle]");
+    if (!b) return;
+    state.frameStyle = b.dataset.fstyle;
+    frameStyleGrid.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+    renderFrameNow();
+  });
+
+  backdropGrid.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-bg]");
+    if (!b) return;
+    state.backdrop = b.dataset.bg;
+    backdropGrid.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+    updateCheckerboard();
+    renderFrameNow();
+  });
+
+  rngAngle.addEventListener("input", () => {
+    state.angleDeg = Number(rngAngle.value);
+    valAngle.textContent = (state.angleDeg > 0 ? "+" : "") + state.angleDeg + "°";
+    renderFrameNow();
+  });
+
+  rngFrameScale.addEventListener("input", () => {
+    const v = Number(rngFrameScale.value);
+    state.frameScale = v / 100;
+    valFrameScale.textContent = v + "%";
+    renderFrameNow();
+  });
+
+  rngFrameY.addEventListener("input", () => {
+    const v = Number(rngFrameY.value);
+    state.frameOffsetY = v / 100;
+    valFrameY.textContent = (v > 0 ? "+" : "") + v + "%";
+    renderFrameNow();
+  });
+
+  rngFrameX.addEventListener("input", () => {
+    const v = Number(rngFrameX.value);
+    state.frameOffsetX = v / 100;
+    valFrameX.textContent = (v > 0 ? "+" : "") + v + "%";
+    renderFrameNow();
+  });
+
+  rngBorder.addEventListener("input", () => {
+    state.borderPx = Number(rngBorder.value);
+    valBorder.textContent = state.borderPx + " px";
+    renderFrameNow();
+  });
+
+  rngShadow.addEventListener("input", () => {
+    const v = Number(rngShadow.value);
+    state.shadowStrength = v / 100;
+    valShadow.textContent = v + "%";
+    renderFrameNow();
+  });
+
+  btnExportPng.addEventListener("click", exportFramePng);
+
+  // Keyboard shortcuts: Ctrl+Z for Undo
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (state.undoStack.length > 0) {
+        e.preventDefault();
+        undoMask();
+      }
+    }
+  });
+
+  // Update format hint based on browser capabilities
+  const detected = pickVideoMime();
+  if (detected) {
+    videoFormatNote.textContent = "Eksport 30 kl/s w formacie " + detected.ext.toUpperCase() + " (idealna petla " + state.durationSec + " s).";
+  }
+})();
+</script>
+</body>
+</html>
