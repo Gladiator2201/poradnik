@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generator Fooocus (.bat + prompt studio)</title>
+<style>
+:root{
+  --bg:#0e1217;
+  --panel:#161c24;
+  --card:#1d2530;
+  --card-hi:#242f3e;
+  --border:#2c3747;
+  --text:#eef2f7;
+  --muted:#9aa7b8;
+  --accent:#e57c3a;
+  --accent-hi:#f29252;
+  --accent-bg:rgba(229,124,58,.14);
+  --gold:#e8b954;
+  --gold-bg:rgba(232,185,84,.14);
+  --gold-bd:rgba(232,185,84,.48);
+  --blue:#4ea8de;
+  --blue-bg:rgba(78,168,222,.14);
+  --blue-bd:rgba(78,168,222,.45);
+  --ok:#34c77b;
+  --ok-bg:rgba(52,199,123,.14);
+  --ok-bd:rgba(52,199,123,.42);
+  --warn:#f0b429;
+  --warn-bg:rgba(240,180,41,.14);
+  --warn-bd:rgba(240,180,41,.45);
+  --bad:#f05252;
+  --bad-bg:rgba(240,82,82,.15);
+  --bad-bd:rgba(240,82,82,.45);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+img,canvas,textarea,input,select,pre{max-width:100%}
+.hidden{display:none!important}
+.file-hidden{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+  overflow:hidden;
+  pointer-events:none;
+  left:0;
+  top:0;
+}
+
+/* Topbar */
+.topbar{
+  background:linear-gradient(180deg,#18202b 0%,#131820 100%);
+  border-bottom:2px solid var(--border);
+  padding:16px 22px;
+}
+.topbar-inner{
+  max-width:1440px;
+  margin:0 auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand h1{
+  margin:0 0 4px;
+  font-size:24px;
+  letter-spacing:-.2px;
+  color:#fff;
+}
+.brand h1 span{color:var(--accent)}
+.brand p{
+  margin:0;
+  color:var(--muted);
+  font-size:14px;
+}
+.pill-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+}
+.offline-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:var(--ok-bg);
+  border:1px solid var(--ok-bd);
+  color:#8ff0bc;
+  padding:6px 13px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:700;
+}
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--ok);
+  display:inline-block;
+}
+
+/* Layout */
+main{
+  max-width:1440px;
+  margin:0 auto;
+  padding:18px 20px 48px;
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.16fr) minmax(0,.96fr);
+  gap:20px;
+  align-items:start;
+}
+@media(max-width:1040px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  .topbar{padding:14px 14px}
+  main{padding:14px 12px 36px}
+  .brand h1{font-size:20px}
+}
+
+/* Sticky right studio on desktop */
+.studio-col{
+  position:sticky;
+  top:14px;
+}
+@media(max-width:1040px){
+  .studio-col{position:static}
+}
+
+/* Panel */
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px 18px;
+  margin-bottom:16px;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
+@media(max-width:600px){
+  .panel{padding:14px 13px}
+}
+.panel-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:12px;
+}
+.panel h2{
+  margin:0;
+  font-size:18px;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.step-num{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:25px;
+  height:25px;
+  border-radius:8px;
+  background:var(--accent-bg);
+  border:1px solid rgba(229,124,58,.45);
+  color:var(--accent-hi);
+  font-size:13px;
+  font-weight:800;
+  flex-shrink:0;
+}
+
+/* Badges */
+.badge{
+  font-size:12px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  white-space:nowrap;
+  border:1px solid transparent;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.b-ok{background:var(--ok-bg);color:#7ef0b2;border-color:var(--ok-bd)}
+.b-warn{background:var(--warn-bg);color:#ffd56b;border-color:var(--warn-bd)}
+.b-bad{background:var(--bad-bg);color:#ff9494;border-color:var(--bad-bd)}
+.b-accent{background:var(--accent-bg);color:#ffb482;border-color:rgba(229,124,58,.5)}
+.b-gold{background:var(--gold-bg);color:#f8d988;border-color:var(--gold-bd)}
+.b-blue{background:var(--blue-bg);color:#9ad5f5;border-color:var(--blue-bd)}
+.b-idle{background:rgba(154,167,184,.12);color:var(--muted);border-color:var(--border)}
+
+/* Buttons */
+.btn{
+  font:inherit;
+  font-weight:700;
+  font-size:14px;
+  min-height:42px;
+  padding:9px 15px;
+  border-radius:10px;
+  border:1px solid var(--accent);
+  background:var(--accent);
+  color:#111;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  transition:.15s;
+  text-decoration:none;
+}
+.btn:hover:not(:disabled){
+  background:var(--accent-hi);
+  border-color:var(--accent-hi);
+}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.sec{
+  background:var(--card);
+  border-color:var(--border);
+  color:var(--text);
+}
+.btn.sec:hover:not(:disabled){
+  background:var(--card-hi);
+  border-color:#4a5c74;
+}
+.btn.sm{
+  min-height:34px;
+  padding:5px 10px;
+  font-size:13px;
+  border-radius:8px;
+}
+.btn.big{
+  font-size:16px;
+  min-height:48px;
+  padding:11px 18px;
+}
+.btn.ok-flash{
+  background:var(--ok)!important;
+  border-color:var(--ok)!important;
+  color:#081a10!important;
+}
+
+/* Inputs */
+input[type="text"],input[type="number"],select,textarea{
+  width:100%;
+  background:#0f141b;
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  font:inherit;
+  padding:9px 12px;
+  outline:none;
+  transition:.15s border-color;
+}
+input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
+  border-color:var(--accent);
+}
+textarea{
+  resize:vertical;
+  min-height:74px;
+  line-height:1.45;
+}
+label.fld-lbl{
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  color:var(--muted);
+  margin-bottom:5px;
+}
+
+/* Tabs & Cards */
+.tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:12px;
+}
+.tab-btn{
+  font:inherit;
+  font-size:13px;
+  font-weight:700;
+  padding:7px 12px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--muted);
+  cursor:pointer;
+  transition:.15s;
+}
+.tab-btn:hover{color:var(--text);border-color:#495970}
+.tab-btn.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  color:#fff;
+}
+
+.choice-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+  gap:8px;
+}
+@media(max-width:480px){
+  .choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.choice-card{
+  text-align:left;
+  font:inherit;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:9px 11px;
+  color:var(--text);
+  cursor:pointer;
+  transition:.15s;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.choice-card:hover{
+  background:var(--card-hi);
+  border-color:#4b5d76;
+}
+.choice-card.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  box-shadow:inset 0 0 0 1px rgba(229,124,58,.35);
+}
+.choice-card .c-title{
+  font-size:13px;
+  font-weight:700;
+  color:#fff;
+  line-height:1.25;
+}
+.choice-card .c-sub{
+  font-size:11.5px;
+  color:var(--muted);
+  line-height:1.3;
+}
+
+/* Polish Classics highlight box */
+.classics-box{
+  background:linear-gradient(135deg,rgba(232,185,84,.09) 0%,rgba(229,124,58,.05) 100%);
+  border:1px solid var(--gold-bd);
+  border-radius:12px;
+  padding:12px;
+  margin-bottom:12px;
+}
+.classics-title{
+  font-size:13px;
+  font-weight:800;
+  color:#f8d988;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  margin:0 0 9px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.choice-card.classic.active{
+  background:var(--gold-bg);
+  border-color:var(--gold);
+  box-shadow:inset 0 0 0 1px rgba(232,185,84,.45);
+}
+
+/* Chip group */
+.chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.chip{
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  padding:6px 11px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--muted);
+  cursor:pointer;
+  transition:.15s;
+}
+.chip:hover{color:var(--text);border-color:#4b5d76}
+.chip.active{
+  background:var(--accent-bg);
+  border-color:var(--accent);
+  color:#ffd4b5;
+}
+.chip.blue.active{
+  background:var(--blue-bg);
+  border-color:var(--blue);
+  color:#cdeafd;
+}
+
+/* Optional Photo Dropzone */
+.photo-drop{
+  border:1.5px dashed #3d4d63;
+  border-radius:12px;
+  background:#10151c;
+  padding:12px 14px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+  transition:.15s;
+}
+.photo-drop.over{
+  border-color:var(--accent);
+  background:rgba(229,124,58,.1);
+}
+.photo-preview{
+  width:88px;
+  height:66px;
+  border-radius:8px;
+  object-fit:cover;
+  border:1px solid var(--border);
+  background:#090c10;
+  flex-shrink:0;
+}
+.photo-meta{
+  flex:1;
+  min-width:190px;
+  font-size:13px;
+  color:var(--muted);
+}
+.photo-meta b{color:var(--text)}
+
+/* VINTAGE CAMERA BARREL WIDGET */
+.barrel-shell{
+  background:linear-gradient(180deg,#1a1e24 0%,#101317 35%,#171b21 68%,#0c0f13 100%);
+  border:2px solid #3c4654;
+  border-radius:14px;
+  padding:14px;
+  box-shadow:inset 0 2px 10px rgba(255,255,255,.06), 0 10px 26px rgba(0,0,0,.45);
+  position:relative;
+}
+.barrel-knurl{
+  height:8px;
+  border-radius:4px;
+  background:repeating-linear-gradient(90deg,#2b323d 0,#2b323d 3px,#0d1014 3px,#0d1014 6px);
+  margin:8px 0;
+  opacity:.85;
+}
+.barrel-row-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin-bottom:6px;
+  font-size:12px;
+  letter-spacing:.6px;
+  text-transform:uppercase;
+  color:#c5cfdc;
+  font-weight:800;
+}
+.barrel-readout{
+  font-family:"Consolas","Courier New",monospace;
+  color:#ffd56b;
+  font-size:13px;
+  font-weight:700;
+}
+.engraved-ring{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  background:#090b0e;
+  border:1px solid #2f3845;
+  border-radius:9px;
+  padding:7px;
+}
+.ring-btn{
+  flex:1 1 auto;
+  min-width:44px;
+  font-family:"Consolas","Courier New",monospace;
+  font-size:12.5px;
+  font-weight:700;
+  padding:6px 7px;
+  border-radius:6px;
+  border:1px solid #262e39;
+  background:#14181f;
+  color:#cfd7e3;
+  cursor:pointer;
+  transition:.12s;
+  text-align:center;
+}
+.ring-btn:hover{border-color:#5a687c;color:#fff}
+.ring-btn.active{
+  background:linear-gradient(180deg,#e57c3a 0%,#c76022 100%);
+  border-color:#ffb482;
+  color:#0c0f13;
+  box-shadow:0 0 10px rgba(229,124,58,.45);
+}
+.ring-btn.din-hi{color:#f8d988}
+.ring-btn.din-hi.active{color:#0c0f13}
+
+/* Engraved DoF Visual Scale Bar */
+.dof-scale-wrap{
+  margin-top:8px;
+  background:#080a0d;
+  border:1px solid #303947;
+  border-radius:9px;
+  padding:10px 10px 8px;
+}
+.dof-track{
+  position:relative;
+  height:14px;
+  background:#181d25;
+  border-radius:999px;
+  overflow:hidden;
+  border:1px solid #2d3644;
+}
+.dof-zone{
+  position:absolute;
+  top:0;
+  bottom:0;
+  background:linear-gradient(90deg,rgba(52,199,123,.35),#34c77b,rgba(52,199,123,.35));
+  border-radius:999px;
+  transition:left .2s,width .2s;
+}
+.dof-focus-pin{
+  position:absolute;
+  top:-2px;
+  bottom:-2px;
+  width:4px;
+  background:#ff5a36;
+  border-radius:2px;
+  transform:translateX(-50%);
+  box-shadow:0 0 8px rgba(255,90,54,.8);
+  transition:left .2s;
+}
+.dof-ticks{
+  display:flex;
+  justify-content:space-between;
+  margin-top:6px;
+  font-family:"Consolas","Courier New",monospace;
+  font-size:11px;
+  color:#9aa7b8;
+}
+.dof-ticks span.active-tick{
+  color:#ff8652;
+  font-weight:800;
+}
+.dof-presets{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:9px;
+}
+
+/* Two/three-column mini grid */
+.grid-2{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+@media(max-width:560px){
+  .grid-2{grid-template-columns:minmax(0,1fr)}
+}
+.grid-3{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+@media(max-width:560px){
+  .grid-3{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Toggle Switch */
+.toggle-row{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:11px 13px;
+}
+.toggle-row.guard-on{
+  background:rgba(52,199,123,.08);
+  border-color:var(--ok-bd);
+}
+.toggle-row.guard-off{
+  background:rgba(240,180,41,.08);
+  border-color:var(--warn-bd);
+}
+.switch{
+  position:relative;
+  width:46px;
+  height:26px;
+  flex-shrink:0;
+  margin-top:2px;
+}
+.switch input{
+  opacity:0;
+  width:0;
+  height:0;
+}
+.slider{
+  position:absolute;
+  inset:0;
+  cursor:pointer;
+  background:#344052;
+  border-radius:999px;
+  transition:.18s;
+}
+.slider:before{
+  content:"";
+  position:absolute;
+  height:20px;
+  width:20px;
+  left:3px;
+  top:3px;
+  background:#fff;
+  border-radius:50%;
+  transition:.18s;
+}
+.switch input:checked + .slider{background:var(--ok)}
+.switch input:checked + .slider:before{transform:translateX(20px)}
+
+/* Safety Brake Box */
+.brake-box{
+  border-radius:11px;
+  padding:11px 13px;
+  margin-top:10px;
+  font-size:13.5px;
+  line-height:1.45;
+  border:1px solid transparent;
+}
+.brake-ok{background:var(--ok-bg);border-color:var(--ok-bd);color:#baf6d6}
+.brake-warn{background:var(--warn-bg);border-color:var(--warn-bd);color:#ffe49c}
+.brake-bad{background:var(--bad-bg);border-color:var(--bad-bd);color:#ffb3b3}
+.brake-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-weight:800;
+  margin-bottom:4px;
+}
+.brake-box ul{margin:4px 0 0;padding-left:18px}
+
+/* Code / Output boxes */
+.code-box{
+  background:#0a0e13;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:11px 12px;
+  font-family:"Consolas","Courier New",monospace;
+  font-size:12.5px;
+  line-height:1.45;
+  color:#dce6f4;
+  white-space:pre-wrap;
+  word-break:break-word;
+  max-height:210px;
+  overflow:auto;
+}
+.code-box.bat-box{
+  max-height:240px;
+  color:#a8e6c3;
+  font-size:12px;
+}
+.code-label{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin:11px 0 5px;
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--muted);
+}
+.btn-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:12px;
+}
+@media(max-width:500px){
+  .btn-grid{grid-template-columns:minmax(0,1fr)}
+}
+.btn-grid .span-2{grid-column:span 2}
+@media(max-width:500px){
+  .btn-grid .span-2{grid-column:span 1}
+}
+
+.inst-box{
+  margin-top:12px;
+  background:#10161f;
+  border:1px solid #2f4056;
+  border-left:4px solid var(--accent);
+  border-radius:10px;
+  padding:10px 13px;
+  font-size:13px;
+  color:#d2dce8;
+  line-height:1.5;
+}
+.inst-box ol{margin:4px 0 0;padding-left:18px}
+.inst-box code{
+  background:#1a2330;
+  padding:1px 5px;
+  border-radius:5px;
+  color:#ffd4b5;
+  font-family:"Consolas","Courier New",monospace;
+  font-size:12px;
+}
+
+/* Checkboxes inline */
+.chk-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 14px;
+  margin-top:8px;
+}
+.chk-lbl{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  color:var(--text);
+  cursor:pointer;
+}
+.chk-lbl input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+
+/* Range slider */
+.range-wrap{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.range-wrap input[type="range"]{
+  flex:1;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+.range-val{
+  min-width:42px;
+  text-align:right;
+  font-family:"Consolas","Courier New",monospace;
+  font-weight:800;
+  color:#ffd56b;
+}
+
+.section-sub{
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--muted);
+  margin:12px 0 6px;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+}
+
+.toast{
+  position:fixed;
+  right:18px;
+  bottom:18px;
+  background:#1b2634;
+  border:1px solid var(--ok-bd);
+  color:#9ef5c5;
+  padding:10px 15px;
+  border-radius:10px;
+  font-size:13.5px;
+  font-weight:700;
+  box-shadow:0 10px 28px rgba(0,0,0,.45);
+  z-index:999;
+  opacity:0;
+  transform:translateY(10px);
+  pointer-events:none;
+  transition:.2s;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Generator <span>Fooocus</span> (.bat + prompt studio)</h1>
+      <p>Ustaw scene, klasyka fotografii, tubus DIN/PN i zapisz gotowy plik .bat prosto w katalogu Fooocusa</p>
+    </div>
+    <div class="pill-row">
+      <span class="offline-pill"><span class="dot"></span>Dziala lokalnie (bez serwera)</span>
+      <button type="button" class="btn sec sm" id="btnResetAll">Resetuj ustawienia</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="layout">
+    <!-- LEFT COLUMN: CONTROLS -->
+    <div class="controls-col">
+
+      <!-- STEP 1: OPTIONAL REFERENCE PHOTO -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">1</span>Zdjecie pomocnicze (opcjonalne)</h2>
+          <span class="badge b-idle" id="photoStatusBadge">Brak zdjecia</span>
+        </div>
+        <div class="photo-drop" id="photoDrop">
+          <img id="photoPreview" class="photo-preview hidden" alt="Podglad">
+          <div class="photo-meta" id="photoMeta">
+            <b>Wrzuc zdjecie lub wklej (Ctrl+V)</b> — plik zostaje w 100% na Twoim dysku. Studio samo rozpozna proporcje kadru (np. 1152*896, 896*1152) oraz nastroj swiatla i zaproponuje format dla Fooocusa.
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <label for="refPhotoInput" class="btn sec sm" style="cursor:pointer">Wybierz zdjecie</label>
+            <button type="button" class="btn sec sm hidden" id="btnClearPhoto">Usun</button>
+          </div>
+          <input type="file" id="refPhotoInput" class="file-hidden" accept="image/*">
+        </div>
+      </section>
+
+      <!-- STEP 2: SUBJECT & SCENE -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">2</span>Temat i scena (pelne spektrum)</h2>
+          <span class="badge b-accent" id="subjectBadge">Krajobraz</span>
+        </div>
+        <div class="tabs" id="subjectTabs"></div>
+        <div class="choice-grid" id="subjectGrid"></div>
+      </section>
+
+      <!-- STEP 3: STYLES, ARTISTS & POLISH CLASSICS -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">3</span>Style, artysci i polscy klasycy</h2>
+          <span class="badge b-gold" id="artistBadge">Jan Bulhak</span>
+        </div>
+
+        <div class="classics-box">
+          <div class="classics-title">
+            <span>Klasycy fotografii polskiej</span>
+            <span class="badge b-gold">Zloty kanon</span>
+          </div>
+          <div class="choice-grid" id="polishClassicsGrid"></div>
+        </div>
+
+        <div class="section-sub">Polskie malarstwo i style swiatowe / analogowe</div>
+        <div class="choice-grid" id="otherStylesGrid"></div>
+
+        <div class="section-sub">Natywne style Fooocus (zapisywane w default_styles)</div>
+        <div class="chips" id="fooocusStylesChips"></div>
+      </section>
+
+      <!-- STEP 4: VINTAGE CAMERA BARREL -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">4</span>Tubus starego aparatu (DIN / PN + Przyslona + Glebia)</h2>
+          <span class="badge b-blue" id="barrelBadge">21 DIN | f/8 | 50mm</span>
+        </div>
+
+        <div class="barrel-shell">
+          <div class="barrel-row-head">
+            <span>Czulosc filmu (DIN / ISO / PN)</span>
+            <span class="barrel-readout" id="dinReadout">21 DIN (100 ISO / 90 PN)</span>
+          </div>
+          <div class="engraved-ring" id="dinRing"></div>
+
+          <div class="barrel-knurl"></div>
+
+          <div class="barrel-row-head">
+            <span>Pierscien przyslony (f-stop)</span>
+            <span class="barrel-readout" id="apertureReadout">f/8</span>
+          </div>
+          <div class="engraved-ring" id="apertureRing"></div>
+
+          <div class="barrel-knurl"></div>
+
+          <div class="barrel-row-head">
+            <span>Zakres glebi ostrosci (od 0 do nieskonczonosci ∞)</span>
+            <span class="barrel-readout" id="dofReadout">Od 0 do ∞ (hiperfokalna)</span>
+          </div>
+          <div class="engraved-ring" id="distRing"></div>
+
+          <div class="dof-scale-wrap">
+            <div class="dof-track">
+              <div class="dof-zone" id="dofZoneBar" style="left:0%;width:100%"></div>
+              <div class="dof-focus-pin" id="dofFocusPin" style="left:100%"></div>
+            </div>
+            <div class="dof-ticks" id="dofTicks"></div>
+            <div class="dof-presets">
+              <button type="button" class="btn sec sm" data-dof-preset="shallow">Plytka (portretowy bokeh)</button>
+              <button type="button" class="btn sec sm" data-dof-preset="medium">Srednia (naturalny plan)</button>
+              <button type="button" class="btn sm" data-dof-preset="infinity">Od 0 do ∞ (wszystko ostre jak brzytwa)</button>
+            </div>
+          </div>
+
+          <div class="barrel-knurl"></div>
+
+          <div class="barrel-row-head">
+            <span>Ogniskowa obiektywu</span>
+            <span class="barrel-readout" id="focalReadout">50mm (klasyk)</span>
+          </div>
+          <div class="engraved-ring" id="focalRing"></div>
+        </div>
+      </section>
+
+      <!-- STEP 5: LIGHT, TIME, SEASON, WEATHER -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">5</span>Swiatlo, pora dnia, pora roku i pogoda</h2>
+        </div>
+
+        <div class="section-sub" style="margin-top:0">Pora dnia</div>
+        <div class="chips" id="timeChips"></div>
+
+        <div class="section-sub">Charakter swiatla</div>
+        <div class="chips" id="lightChips"></div>
+
+        <div class="section-sub">Pora roku</div>
+        <div class="chips" id="seasonChips"></div>
+
+        <div class="section-sub">Pogoda i atmosfera</div>
+        <div class="chips" id="weatherChips"></div>
+      </section>
+
+      <!-- STEP 6: USER OWN POLISH PROPOSALS -> ENGLISH -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">6</span>Twoje dopiski po polsku (PL -> EN)</h2>
+          <span class="badge b-idle" id="transBadge">Gotowy do tlumaczenia</span>
+        </div>
+
+        <label class="fld-lbl" for="customPl">Wpisz po polsku co jeszcze ma byc na obrazie (ubranie, rekwizyt, miejsce, nastroj):</label>
+        <textarea id="customPl" placeholder="np. kobieta w czerwonym plaszczu trzyma parasol na starym rynku w deszczu"></textarea>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 10px">
+          <button type="button" class="btn sm" id="btnTranslate">Przetlumacz na angielski i dodaj do promptu</button>
+          <label class="chk-lbl">
+            <input type="checkbox" id="autoTranslateChk" checked>
+            Automatycznie tlumacz po wpisaniu
+          </label>
+        </div>
+
+        <label class="fld-lbl" for="customEn">Wersja angielska dolaczana do promptu Fooocus (mozesz tez recznie poprawic):</label>
+        <textarea id="customEn" placeholder="Tutaj pojawi sie angielskie tlumaczenie Twojego dopisku..."></textarea>
+      </section>
+
+      <!-- STEP 7: ANTI-MUTATION & FOOOCUS PARAMETERS -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">7</span>Hamulec anty-mutacyjny i parametry Fooocus</h2>
+          <span class="badge b-ok" id="guardBadge">Ochrona wlaczona</span>
+        </div>
+
+        <div class="toggle-row guard-on" id="guardRow">
+          <div>
+            <div style="font-weight:800;color:#fff;font-size:14.5px">Blokada anomalii: zero 6 palcow, 5 nog i 3 oka</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px">
+              Automatycznie wzmacnia anatomie w prompcie pozytywnym (5 palcow, 2 naturalne oczy, wlasciwa liczba konczyn u ludzi i zwierzat) oraz wpisuje pelna blokade do Negative Prompt.
+            </div>
+          </div>
+          <label class="switch" aria-label="Wlacz hamulec anty-mutacyjny">
+            <input type="checkbox" id="antiMutationChk" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="grid-3" style="margin-top:12px">
+          <div>
+            <label class="fld-lbl" for="aspectSel">Format / Proporcje</label>
+            <select id="aspectSel">
+              <option value="1152*896">1152*896 (klasyczny 4:3)</option>
+              <option value="1344*768">1344*768 (panorama 16:9)</option>
+              <option value="1216*832">1216*832 (foto 3:2)</option>
+              <option value="1024*1024">1024*1024 (kwadrat 1:1)</option>
+              <option value="896*1152">896*1152 (portret 3:4)</option>
+              <option value="768*1344">768*1344 (pionowy 9:16)</option>
+            </select>
+          </div>
+          <div>
+            <label class="fld-lbl" for="perfSel">Jakosc (Performance)</label>
+            <select id="perfSel">
+              <option value="Quality">Quality (najwyzsza)</option>
+              <option value="Speed" selected>Speed (zalecana)</option>
+              <option value="Extreme Speed">Extreme Speed (szybka)</option>
+            </select>
+          </div>
+          <div>
+            <label class="fld-lbl" for="imgNumSel">Liczba obrazow</label>
+            <select id="imgNumSel">
+              <option value="1">1 obraz</option>
+              <option value="2" selected>2 obrazy</option>
+              <option value="4">4 obrazy</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px">
+          <div>
+            <label class="fld-lbl" for="cfgRange">CFG Scale (zalecane 3.5 - 5.5)</label>
+            <div class="range-wrap">
+              <input type="range" id="cfgRange" min="1.5" max="11" step="0.5" value="4.0">
+              <span class="range-val" id="cfgVal">4.0</span>
+            </div>
+          </div>
+          <div>
+            <label class="fld-lbl" for="sharpRange">Ostrosc / Sharpness (zalecane 1.5 - 3.0)</label>
+            <div class="range-wrap">
+              <input type="range" id="sharpRange" min="0" max="8" step="0.5" value="2.0">
+              <span class="range-val" id="sharpVal">2.0</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label class="fld-lbl" for="extraNeg">Dodatkowy Negative Prompt (opcjonalnie, EN):</label>
+          <input type="text" id="extraNeg" placeholder="np. modern cars, power lines, neon signs">
+        </div>
+
+        <div class="brake-box brake-ok" id="safetyBrake"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: LIVE .BAT & PROMPT STUDIO -->
+    <div class="studio-col">
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step-num">B</span>Gotowy plik .bat i prompty dla Fooocus</h2>
+          <span class="badge b-ok" id="batReadyBadge">Gotowy</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="fld-lbl" for="batNameInput">Nazwa pliku .bat i presetu (bez rozszerzenia)</label>
+            <input type="text" id="batNameInput" value="sciemaStach" placeholder="sciemaStach">
+          </div>
+          <div>
+            <label class="fld-lbl" for="vramSel">Tryb pamieci VRAM</label>
+            <select id="vramSel">
+              <option value="">Domyslny (auto)</option>
+              <option value="--always-high-vram">--always-high-vram</option>
+              <option value="--always-low-vram">--always-low-vram</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chk-row">
+          <label class="chk-lbl"><input type="checkbox" id="flagBrowser" checked>--in-browser</label>
+          <label class="chk-lbl"><input type="checkbox" id="flagListen">--listen</label>
+          <label class="chk-lbl"><input type="checkbox" id="flagPort">--port</label>
+          <input type="number" id="portInput" value="7865" min="1024" max="65535" style="width:84px;padding:4px 8px;font-size:13px">
+        </div>
+
+        <div style="margin-top:9px">
+          <label class="fld-lbl" for="customLaunchCmd">Wlasna komenda startowa (opcjonalnie — zostaw puste dla domyslnego Fooocusa):</label>
+          <input type="text" id="customLaunchCmd" placeholder="puste = automatyczne python_embeded\python.exe -s Fooocus\entry_with_update.py">
+        </div>
+
+        <div class="btn-grid">
+          <button type="button" class="btn big span-2" id="btnSaveBat">Zapisz / Pobierz plik .bat (<span id="btnBatFileLabel">sciemaStach.bat</span>)</button>
+          <button type="button" class="btn sec" id="btnSaveJson">Pobierz sam preset .json</button>
+          <button type="button" class="btn sec" id="btnCopyBat">Kopiuj tresc .bat</button>
+          <button type="button" class="btn sec" id="btnCopyPrompt">Kopiuj Prompt (EN)</button>
+          <button type="button" class="btn sec" id="btnCopyNeg">Kopiuj Negative Prompt</button>
+        </div>
+
+        <div class="code-label">
+          <span>Prompt pozytywny (EN — ciagly blok)</span>
+          <span id="promptCharCount">0 znakow</span>
+        </div>
+        <div class="code-box" id="outPrompt"></div>
+
+        <div class="code-label">
+          <span>Negative Prompt (EN — blokada mutacji)</span>
+          <span id="negCharCount">0 znakow</span>
+        </div>
+        <div class="code-box" id="outNegative"></div>
+
+        <div class="code-label">
+          <span>Podglad generowanego pliku <b id="previewBatName">sciemaStach.bat</b> (CRLF Windows)</span>
+          <span id="batSizeInfo">0 B</span>
+        </div>
+        <pre class="code-box bat-box" id="outBat"></pre>
+
+        <div class="inst-box">
+          <b>Jak uruchomic w 3 krokach:</b>
+          <ol>
+            <li>Zapisz plik <code id="instBatName">sciemaStach.bat</code> w glownym katalogu Fooocusa (tam gdzie lezy <code>run.bat</code> i folder <code>Fooocus\</code>).</li>
+            <li>Kliknij go dwa razy — plik sam zapisze preset <code id="instJsonPath">Fooocus\presets\sciemaStach.json</code> i odpali Fooocusa z gotowym promptem i ustawieniami.</li>
+            <li>W oknie Fooocusa wszystko bedzie juz wpisane — kliknij tylko <b>Generate</b>.</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ==================== DATA CATALOG ==================== */
+  const SUBJECTS = {
+    ludzie: {
+      label: "Ludzie",
+      isHuman: true,
+      isAnimal: false,
+      items: [
+        { id:"portret", name:"Portret naturalny", sub:"Swobodny, szczery kadr twarzy", en:"natural candid portrait of a person with warm genuine smile, relaxed natural posture, authentic facial expression, lifelike skin texture" },
+        { id:"para", name:"Para / dwoje ludzi", sub:"Spacer lub bliskie ujecie", en:"natural candid photograph of a happy couple together, warm genuine smiles, relaxed harmonious interaction, authentic clothing" },
+        { id:"rodzina", name:"Rodzina / spotkanie", sub:"Ciepla chwila w gronie bliskich", en:"warm authentic gathering of family members together, joyful smiles, natural candid interaction, heartfelt atmosphere" },
+        { id:"ulica", name:"Spacer / ulica (street)", sub:"Zycie miasta, naturalny kadr", en:"candid street photography of people strolling along a historic European street, natural unposed movement, authentic everyday life" },
+        { id:"rzemioslo", name:"Rzemioslo / praca", sub:"Warsztat, pasja, skupienie", en:"authentic documentary photograph of a skilled artisan working carefully at a traditional wooden workbench, rich workshop details, natural focus" },
+        { id:"taniec", name:"Taniec / zabawa", sub:"Radosny ruch i elegancja", en:"joyful couple dancing gracefully together in elegant attire, happy smiling faces, natural fluid motion, festive warm mood" },
+        { id:"biesiada", name:"Biesiada / stol", sub:"Spotkanie przy suto zastawionym stole", en:"warm convivial gathering around a wooden table with traditional Polish dishes, smiling companions in lively conversation, inviting atmosphere" }
+      ]
+    },
+    zwierzeta: {
+      label: "Zwierzeta",
+      isHuman: false,
+      isAnimal: true,
+      items: [
+        { id:"pies", name:"Pies", sub:"Wierny towarzysz w naturze", en:"expressive natural photograph of a friendly dog outdoors, alert warm eyes, detailed natural fur texture, authentic relaxed stance" },
+        { id:"kot", name:"Kot", sub:"Spojrzenie i faktura futra", en:"intimate natural photograph of a domestic cat resting comfortably, crisp whiskers, detailed soft fur, calm expressive eyes" },
+        { id:"konie", name:"Konie na lace / w ruchu", sub:"Dynamika i polskie laki", en:"majestic horses grazing and trotting across a wide misty Polish meadow, natural muscular grace, flowing manes, authentic countryside" },
+        { id:"ptaki", name:"Ptaki w locie / na galezi", sub:"Przyroda w kadrze tele", en:"wild songbird perched naturally on a mossy branch with fine feather detail, natural woodland background, crisp wildlife photography" },
+        { id:"dzika", name:"Dzika przyroda w lesie", sub:"Sarna, jelen lub lis", en:"wild roe deer and red stag standing peacefully in a quiet sunlit forest clearing, natural wildlife photography, authentic woodland flora" },
+        { id:"labedzie", name:"Labedzie / ptaki wodne", sub:"Spokojna tafla wody", en:"graceful white swans gliding smoothly across a calm mirror-like lake surrounded by reeds, gentle water ripples, serene nature" }
+      ]
+    },
+    krajobraz: {
+      label: "Krajobraz",
+      isHuman: false,
+      isAnimal: false,
+      items: [
+        { id:"gory", name:"Gory / Sudety / Tatry", sub:"Szczyty, mgly i doliny", en:"sweeping panoramic landscape of Polish mountains in Sudetes and Tatras, layered ridges, rocky peaks, pine valleys, dramatic sky" },
+        { id:"baltyk", name:"Morze Baltyckie / wydmy", sub:"Plaza, fale, nadmorski wiatr", en:"authentic Baltic Sea coastline in Poland, sandy dunes with marram grass, gentle foamy waves, wide open horizon, crisp sea air" },
+        { id:"jezioro", name:"Jezioro o swicie / zachodzie", sub:"Lustro wody i tatarak", en:"tranquil Polish lake with glassy water reflections, wooden pier, reeds along the shore, poetic atmospheric horizon" },
+        { id:"las", name:"Las sosnowy / lisciasty", sub:"Sciezka wsrod drzew", en:"peaceful Polish pine and deciduous forest, winding woodland path, mossy forest floor, tall tree trunks filtering natural light" },
+        { id:"pola", name:"Pola i laki polskie", sub:"Miedze, wierzby, przestrzen", en:"classic Polish rural landscape of golden fields, lush green meadows, solitary willow trees along a dirt country road, expansive sky" },
+        { id:"rzeka", name:"Rzeka / dolina we mgle", sub:"Meandry i poranne opary", en:"winding river flowing gently through a misty valley, willow banks, soft rising river fog, lyrical natural scenery" }
+      ]
+    },
+    miejsca: {
+      label: "Miejsca i Architektura",
+      isHuman: false,
+      isAnimal: false,
+      items: [
+        { id:"rynek", name:"Stary polski rynek", sub:"Kamienice, ratusz, bruk", en:"historic Polish market square with ornate colorful tenement houses, classic town hall clock tower, cobblestone pavement, timeless European charm" },
+        { id:"kosciol", name:"Zabytkowy kosciol / katedra", sub:"Gotyk, barok, kamien", en:"historic Polish stone church and cathedral architecture, intricate Gothic and Baroque facade details, dignified timeless atmosphere" },
+        { id:"zamek", name:"Zamek / ruiny", sub:"Kamienne mury na wzgorzu", en:"medieval stone castle and romantic historic ruins perched on a rocky hill overlooking a green valley, rich weathered stone textures" },
+        { id:"wies", name:"Polska wies / drewniana chatka", sub:"Sielski drewniany dom i plot", en:"traditional Polish wooden countryside cottage with pitched roof, blooming garden flowers, wooden fence, nostalgic peaceful village" },
+        { id:"port", name:"Port / latarnia morska", sub:"Kutry, falochron, morze", en:"picturesque Baltic harbor with fishing boats, stone breakwater, classic red brick lighthouse standing guard by the sea" },
+        { id:"kawiarnia", name:"Przytulne wnetrze / kawiarnia", sub:"Drewno, lampy, klimat", en:"cozy historic European cafe interior with warm wooden tables, porcelain coffee cups, soft window light, inviting intimate ambience" }
+      ]
+    },
+    sytuacje: {
+      label: "Sytuacje i Nastroj",
+      isHuman: true,
+      isAnimal: false,
+      items: [
+        { id:"swieta", name:"Swieta Bozego Narodzenia", sub:"Choinka, swiatelka, cieplo", en:"cozy Polish Christmas Eve atmosphere, glowing decorated spruce tree, warm candlelight, festive ornaments, gentle snowfall outside the window" },
+        { id:"podroz", name:"Podroz / wakacje", sub:"Droga, odkrywanie miejsc", en:"scenic travel photography mood, picturesque European holiday destination, inviting winding promenade, relaxed carefree atmosphere" },
+        { id:"deszcz", name:"Deszczowy wieczor w miescie", sub:"Mokry bruk i odbicia swiatel", en:"atmospheric rainy evening in a historic city, wet glistening cobblestones reflecting warm streetlamp lights, umbrellas, cinematic mood" },
+        { id:"ogrod", name:"Spokojny odpoczynek w ogrodzie", sub:"Zielen, kwiaty, altana", en:"peaceful afternoon in a lush Polish home garden, blooming flowerbeds, wooden bench under fruit trees, calm serene atmosphere" },
+        { id:"koncert", name:"Koncert / muzyka na zywo", sub:"Scena, instrumenty, emocje", en:"intimate live music concert atmosphere, acoustic instruments gleaming under warm stage spotlights, expressive artistic mood" },
+        { id:"retro", name:"Klimat retro / dawna epoka", sub:"Nostalgia dawnych dekad", en:"nostalgic mid-century European vintage atmosphere, authentic period architecture and timeless everyday details, poetic historic mood" }
+      ]
+    }
+  };
+
+  const POLISH_CLASSICS = [
+    { id:"bulhak", name:"Jan Bulhak", sub:"Fotografia ojczysta, piktorializm, miekkie swiatlo", en:"in the photographic style of Jan Bulhak, Polish pictorialist homeland photography, soft atmospheric light, poetic misty Polish scenery, refined delicate tonal gradations, lyrical composition" },
+    { id:"rolke", name:"Tadeusz Rolke", sub:"Klasyczny reportaz, elegancja, naturalny kadr", en:"in the photographic style of Tadeusz Rolke, classic Polish humanistic photojournalism, timeless understated elegance, natural candid framing, subtle analog tones" },
+    { id:"hartwig", name:"Edward Hartwig", sub:"Graficzne swiatlo i cien, artystyczny kontrast", en:"in the photographic style of Edward Hartwig, masterful graphic play of light and shadow, poetic silhouettes, high-craft fine art contrast, expressive textures" },
+    { id:"niedenthal", name:"Chris Niedenthal", sub:"Autentyczny reportaz 35mm, zywe naturalne barwy", en:"in the photographic style of Chris Niedenthal, authentic Polish documentary photojournalism, crisp 35mm analog realism, truthful natural color palette" },
+    { id:"tomaszewski", name:"Tomasz Tomaszewski", sub:"National Geographic, cieplo i glebia", en:"in the photographic style of Tomasz Tomaszewski, National Geographic storytelling photography, expressive natural light, authentic human warmth, rich visual depth" },
+    { id:"rydet", name:"Zofia Rydet", sub:"Szczery portret srodowiskowy, autentyzm wnetrz", en:"in the photographic style of Zofia Rydet, honest Polish environmental documentary photography, crisp authentic interior details, dignified front-facing clarity" },
+    { id:"karewicz", name:"Marek Karewicz", sub:"Sceniczne swiatlo, jazzowy kontrast portretu", en:"in the photographic style of Marek Karewicz, expressive dramatic portrait and stage lighting, deep rich tonal contrast, intimate jazz-era photographic soul" },
+    { id:"horowitz", name:"Ryszard Horowitz", sub:"Surrealistyczna precyzja, studyjna perfekcja", en:"in the photographic style of Ryszard Horowitz, surreal fine-art photography, immaculate sculptural studio lighting, dreamlike razor-sharp precision" }
+  ];
+
+  const OTHER_STYLES = [
+    { id:"chelmonski", name:"Jozef Chelmonski", sub:"Polski realizm, konie, szerokie niebo", en:"oil painting in the style of Jozef Chelmonski, Polish 19th-century realism, dramatic open sky, rich earthy brushwork, lyrical countryside" },
+    { id:"gierymski", name:"Aleksander Gierymski", sub:"Mistrzostwo swiatla i nokturnu", en:"oil painting in the style of Aleksander Gierymski, luminous realistic light study, atmospheric reflections and nocturne depth, museum-grade brushwork" },
+    { id:"wyspianski", name:"Stanislaw Wyspianski", sub:"Pastel, secesyjna linia, ekspresja", en:"pastel artwork in the style of Stanislaw Wyspianski, Polish Art Nouveau expressive lines, delicate luminous pastel strokes, poetic colors" },
+    { id:"malczewski", name:"Jacek Malczewski", sub:"Polski symbolizm, bogata paleta", en:"oil painting in the style of Jacek Malczewski, Polish symbolism, expressive brushwork, rich classical palette, mythic poetic aura" },
+    { id:"cinema35", name:"Fotorealizm kinowy 35mm", sub:"Naturalny kadr filmowy", en:"cinematic 35mm still photograph, true-to-life natural colors, subtle film halation, authentic lens rendering, natural dynamic range" },
+    { id:"orwo", name:"Film analogowy ORWO / Fotopan", sub:"Klasyczny klimat dawnej kliszy", en:"vintage analog photograph shot on classic ORWO and Fotopan film stock, authentic retro European color rendition, subtle nostalgic film character" },
+    { id:"portra", name:"Kodak Portra 400", sub:"Cieple tony skory, miekkie kolory", en:"analog 35mm photograph shot on Kodak Portra 400 film, warm natural skin tones, gentle highlights, creamy pastel tonal roll-off" },
+    { id:"ilford", name:"Ilford HP5 (czarno-bialy)", sub:"Klasyczna fotografia B&W", en:"classic black and white silver gelatin photograph shot on Ilford HP5 Plus film, rich blacks, luminous silver highlights, timeless monochrome" },
+    { id:"kodachrome", name:"Kodachrome", sub:"Glebokie, nasycone klasyczne barwy", en:"vintage Kodachrome slide film photograph, rich archival colors, crisp micro-contrast, iconic classic travel photography look" },
+    { id:"velvia", name:"Fuji Velvia", sub:"Soczysty krajobraz na slajdzie", en:"medium format landscape photograph shot on Fujifilm Velvia slide film, vibrant natural greens and blues, crisp micro-detail" },
+    { id:"akwarela", name:"Akwarela", sub:"Lekka malarska ilustracja", en:"delicate traditional watercolor painting on textured cold-press cotton paper, translucent washes, soft natural pigment blends" },
+    { id:"sepia", name:"Stara pocztowka / sepia", sub:"Dawny album, cieply braz", en:"authentic antique sepia-toned vintage postcard photograph, warm archival brown patina, delicate soft vignette, historical charm" },
+    { id:"none", name:"Czysty fotorealizm (bez artysty)", sub:"Naturalne zdjecie bez stylizacji", en:"pure authentic real-life photograph, honest natural colors, crisp optical clarity, zero artificial filters" }
+  ];
+
+  const FOOOCUS_STYLES = [
+    "Fooocus V2",
+    "Fooocus Enhance",
+    "Fooocus Sharp",
+    "Fooocus Photograph",
+    "Fooocus Cinematic",
+    "Fooocus Masterpiece",
+    "Fooocus Negative",
+    "SAI Photographic",
+    "SAI Analog Film"
+  ];
+
+  const DIN_STOPS = [
+    { din:15, iso:25,   pn:22,   en:"shot on ultra-fine grain 15 DIN (ISO 25) low-sensitivity film, razor-clean smooth tones, exceptional micro-detail" },
+    { din:18, iso:50,   pn:45,   en:"shot on fine-grain 18 DIN (ISO 50) daylight film, silky tonal gradation, crisp optical clarity" },
+    { din:21, iso:100,  pn:90,   en:"shot on classic 21 DIN (ISO 100) universal analog film, balanced natural contrast, very fine organic grain" },
+    { din:24, iso:200,  pn:180,  en:"shot on versatile 24 DIN (ISO 200) film, subtle natural analog grain, warm balanced exposure" },
+    { din:27, iso:400,  pn:360,  en:"shot on 27 DIN (ISO 400) classic reportage film, authentic subtle 35mm film grain, rich shadow detail" },
+    { din:30, iso:800,  pn:720,  en:"shot on high-sensitivity 30 DIN (ISO 800) film, atmospheric visible analog grain, expressive low-light character" },
+    { din:33, iso:1600, pn:1400, en:"shot on pushed 33 DIN (ISO 1600) night film, pronounced authentic silver grain, moody high-contrast atmosphere" }
+  ];
+
+  const APERTURES = ["f/1.4","f/2","f/2.8","f/4","f/5.6","f/8","f/11","f/16","f/22"];
+  const DISTANCES = [
+    { id:"0",    label:"0 (makro)", pos:0 },
+    { id:"0.5m", label:"0.5m",      pos:16 },
+    { id:"1.2m", label:"1.2m",      pos:32 },
+    { id:"2m",   label:"2m",        pos:48 },
+    { id:"5m",   label:"5m",        pos:66 },
+    { id:"10m",  label:"10m",       pos:83 },
+    { id:"inf",  label:"∞",         pos:100 }
+  ];
+  const FOCALS = [
+    { id:"28mm",  label:"28mm (szeroki)",  en:"28mm wide-angle vintage prime lens, expansive perspective" },
+    { id:"35mm",  label:"35mm (reportaz)", en:"35mm classic documentary prime lens, natural environmental framing" },
+    { id:"50mm",  label:"50mm (klasyk)",   en:"50mm standard prime lens, true-to-eye natural perspective" },
+    { id:"85mm",  label:"85mm (portret)",  en:"85mm portrait prime lens, flattering natural facial proportions" },
+    { id:"135mm", label:"135mm (tele)",    en:"135mm classic telephoto lens, graceful background compression" }
+  ];
+
+  const TIMES = [
+    { id:"swit",     label:"Swit",             en:"early dawn light, first soft glow on the horizon" },
+    { id:"poranek",  label:"Poranek",          en:"fresh crisp morning light, clear airy atmosphere" },
+    { id:"poludnie", label:"Poludnie",         en:"bright natural midday daylight, crisp visibility" },
+    { id:"zlota",    label:"Zlota godzina",    en:"warm golden hour sunlight, long soft shadows, glowing rim light" },
+    { id:"blekitna", label:"Blekitna godzina", en:"serene blue hour twilight, deep cobalt sky, gentle ambient glow" },
+    { id:"wieczor",  label:"Wieczor",          en:"atmospheric evening light, warm glowing windows and lamps" },
+    { id:"noc",      label:"Noc",              en:"quiet night scene, natural nocturnal moonlight and warm practical lights" }
+  ];
+
+  const LIGHTS = [
+    { id:"miekkie",  label:"Miekkie rozproszone",   en:"soft diffused natural lighting, gentle flattering shadows" },
+    { id:"boczne",   label:"Boczne modelujace",     en:"directional side lighting sculpting natural textures and depth" },
+    { id:"kontrowe", label:"Pod swiatlo (kontra)",  en:"delicate natural backlighting with subtle atmospheric glow, preserved shadow detail" },
+    { id:"promienie",label:"Promienie przez chmury",en:"sunbeams breaking dramatically through drifting clouds, volumetric rays" },
+    { id:"swiece",   label:"Swiece / kominek",      en:"warm flickering candlelight and hearth glow, intimate chiaroscuro" },
+    { id:"latarnie", label:"Latarnie miejskie",     en:"warm amber streetlamps casting moody pools of light" }
+  ];
+
+  const SEASONS = [
+    { id:"wiosna", label:"Wiosna",       en:"spring season, fresh tender green foliage and delicate blossoms" },
+    { id:"lato",   label:"Lato",         en:"summer season, lush rich greenery and warm sunlit atmosphere" },
+    { id:"jesien", label:"Zlota jesien", en:"golden Polish autumn, amber and copper foliage, crisp autumn air" },
+    { id:"zima",   label:"Zima / snieg", en:"winter season, crisp fresh snow blanket, frosty serene atmosphere" }
+  ];
+
+  const WEATHERS = [
+    { id:"slonce", label:"Slonecznie",         en:"clear sunny sky with natural atmospheric clarity" },
+    { id:"chmury", label:"Lekkie chmury",      en:"partly cloudy sky with soft drifting white clouds" },
+    { id:"mgla",   label:"Poranna mgla",       en:"delicate drifting morning mist adding atmospheric aerial depth" },
+    { id:"deszcz", label:"Mokry bruk / deszcz",en:"after-rain atmosphere, glistening wet cobblestones and reflections" },
+    { id:"snieg",  label:"Padajacy snieg",     en:"gentle snowflakes drifting softly through the air" }
+  ];
+
+  const ANTI_MUTATION_NEG = "six fingers, extra fingers, fused fingers, mutated hands, malformed hands, missing fingers, five legs, extra legs, extra limbs, third eye, middle eye, deformed eyes, asymmetrical face, bad anatomy, mutated anatomy, disfigured, duplicate limbs, extra head, poorly drawn hands, poorly drawn face, watermark, text, logo, plastic skin, uncanny valley";
+
+  /* ==================== OFFLINE PL -> EN DICTIONARY ==================== */
+  const PL_PHRASES = [
+    ["stary rynek","old market square"],
+    ["na starym rynku","on the old market square"],
+    ["w czerwonym plaszczu","in a red coat"],
+    ["w niebieskim plaszczu","in a blue coat"],
+    ["w czarnym plaszczu","in a black coat"],
+    ["w bialej sukience","in a white dress"],
+    ["w czerwonej sukience","in a red dress"],
+    ["w kapeluszu","wearing a hat"],
+    ["w okularach","wearing glasses"],
+    ["w deszczu","in the rain"],
+    ["na sniegu","in the snow"],
+    ["na plazy","on the beach"],
+    ["nad morzem","by the sea"],
+    ["nad jeziorem","by the lake"],
+    ["nad rzeka","by the river"],
+    ["w lesie","in the forest"],
+    ["w gorach","in the mountains"],
+    ["w ogrodzie","in the garden"],
+    ["w parku","in the park"],
+    ["na lace","in the meadow"],
+    ["na ulicy","on the street"],
+    ["przy stole","at the table"],
+    ["przy kominku","by the fireplace"],
+    ["przy oknie","by the window"],
+    ["trzyma parasol","holding an umbrella"],
+    ["z parasolem","with an umbrella"],
+    ["z psem","with a dog"],
+    ["z kotem","with a cat"],
+    ["z kwiatami","with flowers"],
+    ["bukiet kwiatow","bouquet of flowers"],
+    ["filizanka kawy","cup of coffee"],
+    ["kubek herbaty","mug of tea"],
+    ["zachod slonca","sunset"],
+    ["wschod slonca","sunrise"],
+    ["stary aparat","vintage camera"],
+    ["drewniany dom","wooden house"],
+    ["drewniana chatka","wooden cottage"],
+    ["latarnia morska","lighthouse"],
+    ["choinka swiateczna","Christmas tree"],
+    ["padajacy snieg","falling snow"],
+    ["mokry bruk","wet cobblestones"],
+    ["stare kamienice","historic tenement houses"],
+    ["ratusz miejski","town hall"],
+    ["cieply usmiech","warm smile"],
+    ["radosny usmiech","joyful smile"]
+  ];
+
+  const PL_WORDS = {
+    "kobieta":"woman","kobiety":"women","mezczyzna":"man","mezczyzni":"men","facet":"man","pan":"gentleman","pani":"lady",
+    "para":"couple","rodzina":"family","dziecko":"child","dzieci":"children","dziewczyna":"woman","chlopak":"man",
+    "przyjaciele":"friends","ludzie":"people","tancerze":"dancers","muzyk":"musician","malarz":"painter","fotograf":"photographer",
+    "pies":"dog","psa":"dog","psem":"dog","kot":"cat","kota":"cat","kotem":"cat","kon":"horse","konie":"horses","ptak":"bird","ptaki":"birds",
+    "labedz":"swan","labedzie":"swans","sarna":"roe deer","jelen":"stag","lis":"fox","wilk":"wolf","motyl":"butterfly","motyle":"butterflies",
+    "czerwony":"red","czerwona":"red","czerwone":"red","czerwonym":"red","niebieski":"blue","niebieska":"blue","niebieskie":"blue","niebieskim":"blue",
+    "zielony":"green","zielona":"green","zielone":"green","zielonym":"green","zolty":"yellow","zolta":"yellow","zolte":"yellow",
+    "bialy":"white","biala":"white","biale":"white","bialym":"white","czarny":"black","czarna":"black","czarne":"black","czarnym":"black",
+    "brazowy":"brown","brazowa":"brown","szary":"gray","szara":"gray","zloty":"golden","zlota":"golden","zlote":"golden","srebrny":"silver",
+    "rozowy":"pink","rozowa":"pink","fioletowy":"purple","bezowy":"beige","granatowy":"navy blue","bordowy":"burgundy","pomaranczowy":"orange",
+    "plaszcz":"coat","plaszczu":"coat","kurtka":"jacket","kurtce":"jacket","sweter":"sweater","swetrze":"sweater",
+    "sukienka":"dress","sukience":"dress","koszula":"shirt","koszuli":"shirt","garnitur":"suit","kapelusz":"hat","kapeluszu":"hat",
+    "czapka":"cap","szalik":"scarf","szaliku":"scarf","rekawiczki":"gloves","buty":"boots","okulary":"glasses","parasol":"umbrella","parasolem":"umbrella",
+    "torba":"bag","plecak":"backpack","walizka":"suitcase","zegarek":"watch","kwiat":"flower","kwiaty":"flowers","roza":"rose","roze":"roses",
+    "drzewo":"tree","drzewa":"trees","sosna":"pine tree","brzoza":"birch tree","dab":"oak tree","wierzba":"willow tree","liscie":"leaves",
+    "trawa":"grass","laka":"meadow","pole":"field","pola":"fields","las":"forest","gory":"mountains","morze":"sea","baltyk":"Baltic Sea",
+    "plaza":"beach","wydmy":"dunes","jezioro":"lake","rzeka":"river","strumien":"stream","most":"bridge","sciezka":"path","droga":"road",
+    "rynek":"market square","ulica":"street","miasto":"city","wies":"village","dom":"house","chatka":"cottage","zamek":"castle","ruiny":"ruins",
+    "kosciol":"church","katedra":"cathedral","ratusz":"town hall","kamienica":"tenement house","kamienice":"tenement houses","okno":"window","drzwi":"door",
+    "balkon":"balcony","ogrod":"garden","altana":"gazebo","lawka":"bench","stol":"table","krzeslo":"chair","kominek":"fireplace","kawiarnia":"cafe",
+    "port":"harbor","lodz":"boat","statek":"ship","kuter":"fishing boat","latarnia":"lantern","latarnie":"streetlamps","swieca":"candle","swiece":"candles",
+    "choinka":"Christmas tree","bombki":"ornaments","prezenty":"gifts","kawa":"coffee","herbata":"tea","wino":"wine","chleb":"bread","ciasto":"cake",
+    "gitara":"guitar","skrzypce":"violin","fortepian":"piano","ksiazka":"book","list":"letter","aparat":"camera","rower":"bicycle",
+    "slonce":"sun","ksiezyc":"moon","gwiazdy":"stars","niebo":"sky","chmury":"clouds","mgla":"mist","deszcz":"rain","snieg":"snow","wiatr":"wind",
+    "wiosna":"spring","lato":"summer","jesien":"autumn","zima":"winter","swit":"dawn","ranek":"morning","poranek":"morning","wieczor":"evening","noc":"night",
+    "usmiech":"smile","usmiechniety":"smiling","usmiechnieta":"smiling","usmiechnieci":"smiling","radosny":"joyful","spokojny":"calm","cieply":"warm",
+    "stary":"historic","stara":"historic","stare":"historic","piekny":"beautiful","piekna":"beautiful","duzy":"large","maly":"small",
+    "trzyma":"holding","idzie":"walking","spaceruje":"strolling","stoi":"standing","siedzi":"sitting","patrzy":"looking","tanczy":"dancing",
+    "gra":"playing","czyta":"reading","pije":"drinking","biegnie":"running","leci":"flying","plywa":"swimming","swieci":"glowing","pada":"falling",
+    "na":"on","w":"in","z":"with","ze":"with","pod":"under","nad":"above","obok":"next to","przed":"in front of","za":"behind","przy":"by","i":"and","oraz":"and"
+  };
+
+  /* ==================== APP STATE ==================== */
+  const DEFAULT_STATE = {
+    category: "krajobraz",
+    subjectId: "gory",
+    artistGroup: "polish",
+    artistId: "bulhak",
+    fooocusStyles: ["Fooocus V2", "Fooocus Enhance", "Fooocus Sharp", "Fooocus Photograph"],
+    dinIndex: 2,
+    aperture: "f/8",
+    distId: "inf",
+    dofMode: "infinity",
+    focalId: "50mm",
+    timeId: "zlota",
+    lightId: "miekkie",
+    seasonId: "jesien",
+    weatherId: "mgla",
+    customPl: "",
+    customEn: "",
+    antiMutation: true,
+    aspect: "1152*896",
+    performance: "Speed",
+    imageNumber: 2,
+    cfgScale: 4.0,
+    sharpness: 2.0,
+    extraNeg: "",
+    batName: "sciemaStach",
+    vramFlag: "",
+    flagBrowser: true,
+    flagListen: false,
+    flagPort: false,
+    portNum: 7865,
+    customLaunchCmd: ""
+  };
+
+  let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  let autoTransTimer = null;
+
+  /* ==================== DOM HELPERS ==================== */
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function flashBtn(btn, msg){
+    const orig = btn.innerHTML;
+    btn.classList.add("ok-flash");
+    btn.textContent = msg;
+    setTimeout(() => {
+      btn.classList.remove("ok-flash");
+      btn.innerHTML = orig;
+    }, 1500);
+  }
+
+  function stripDiacritics(str){
+    const map = {
+      "\u0105":"a","\u0107":"c","\u0119":"e","\u0142":"l","\u0144":"n","\u00f3":"o","\u015b":"s","\u017a":"z","\u017c":"z",
+      "\u0104":"A","\u0106":"C","\u0118":"E","\u0141":"L","\u0143":"N","\u00d3":"O","\u015a":"S","\u0179":"Z","\u017b":"Z"
+    };
+    return String(str || "").replace(/[\u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c\u0104\u0106\u0118\u0141\u0143\u00d3\u015a\u0179\u017b]/g, ch => map[ch] || ch);
+  }
+
+  function sanitizePresetName(raw){
+    const cleaned = stripDiacritics(raw).replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+    return cleaned || "sciemaStach";
+  }
+
+  function utf8ToBase64(str){
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for(let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  /* ==================== RENDER CONTROLS ==================== */
+  function renderSubjectTabs(){
+    const wrap = $("subjectTabs");
+    wrap.innerHTML = "";
+    Object.keys(SUBJECTS).forEach(key => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab-btn" + (state.category === key ? " active" : "");
+      btn.textContent = SUBJECTS[key].label;
+      btn.addEventListener("click", () => {
+        state.category = key;
+        if(!SUBJECTS[key].items.some(x => x.id === state.subjectId)){
+          state.subjectId = SUBJECTS[key].items[0].id;
+        }
+        renderSubjectTabs();
+        renderSubjectGrid();
+        updateAll();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderSubjectGrid(){
+    const wrap = $("subjectGrid");
+    wrap.innerHTML = "";
+    const cat = SUBJECTS[state.category];
+    $("subjectBadge").textContent = cat.label;
+    cat.items.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (state.subjectId === item.id ? " active" : "");
+      btn.innerHTML = '<span class="c-title">' + item.name + '</span><span class="c-sub">' + item.sub + '</span>';
+      btn.addEventListener("click", () => {
+        state.subjectId = item.id;
+        renderSubjectGrid();
+        updateAll();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderArtists(){
+    const pWrap = $("polishClassicsGrid");
+    pWrap.innerHTML = "";
+    POLISH_CLASSICS.forEach(a => {
+      const active = state.artistGroup === "polish" && state.artistId === a.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card classic" + (active ? " active" : "");
+      btn.innerHTML = '<span class="c-title">' + a.name + '</span><span class="c-sub">' + a.sub + '</span>';
+      btn.addEventListener("click", () => {
+        state.artistGroup = "polish";
+        state.artistId = a.id;
+        renderArtists();
+        updateAll();
+      });
+      pWrap.appendChild(btn);
+    });
+
+    const oWrap = $("otherStylesGrid");
+    oWrap.innerHTML = "";
+    OTHER_STYLES.forEach(a => {
+      const active = state.artistGroup === "other" && state.artistId === a.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-card" + (active ? " active" : "");
+      btn.innerHTML = '<span class="c-title">' + a.name + '</span><span class="c-sub">' + a.sub + '</span>';
+      btn.addEventListener("click", () => {
+        state.artistGroup = "other";
+        state.artistId = a.id;
+        renderArtists();
+        updateAll();
+      });
+      oWrap.appendChild(btn);
+    });
+
+    const cur = getActiveArtist();
+    $("artistBadge").textContent = cur ? cur.name : "Brak";
+  }
+
+  function renderFooocusStyles(){
+    const wrap = $("fooocusStylesChips");
+    wrap.innerHTML = "";
+    FOOOCUS_STYLES.forEach(st => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip blue" + (state.fooocusStyles.includes(st) ? " active" : "");
+      btn.textContent = st;
+      btn.addEventListener("click", () => {
+        if(state.fooocusStyles.includes(st)){
+          state.fooocusStyles = state.fooocusStyles.filter(x => x !== st);
+        } else {
+          state.fooocusStyles.push(st);
+        }
+        renderFooocusStyles();
+        updateAll();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderBarrel(){
+    const dinWrap = $("dinRing");
+    dinWrap.innerHTML = "";
+    DIN_STOPS.forEach((d, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ring-btn" + (d.din >= 27 ? " din-hi" : "") + (state.dinIndex === idx ? " active" : "");
+      btn.textContent = d.din + " DIN";
+      btn.title = d.din + " DIN (" + d.iso + " ISO / " + d.pn + " PN)";
+      btn.addEventListener("click", () => {
+        state.dinIndex = idx;
+        renderBarrel();
+        updateAll();
+      });
+      dinWrap.appendChild(btn);
+    });
+    const curDin = DIN_STOPS[state.dinIndex];
+    $("dinReadout").textContent = curDin.din + " DIN (" + curDin.iso + " ISO / " + curDin.pn + " PN)";
+
+    const apWrap = $("apertureRing");
+    apWrap.innerHTML = "";
+    APERTURES.forEach(ap => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ring-btn" + (state.aperture === ap ? " active" : "");
+      btn.textContent = ap;
+      btn.addEventListener("click", () => {
+        state.aperture = ap;
+        if(state.dofMode !== "custom") syncDofModeFromAperture();
+        renderBarrel();
+        updateAll();
+      });
+      apWrap.appendChild(btn);
+    });
+    $("apertureReadout").textContent = state.aperture;
+
+    const distWrap = $("distRing");
+    distWrap.innerHTML = "";
+    const ticksWrap = $("dofTicks");
+    ticksWrap.innerHTML = "";
+    DISTANCES.forEach(d => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ring-btn" + (state.distId === d.id ? " active" : "");
+      btn.textContent = d.label;
+      btn.addEventListener("click", () => {
+        state.distId = d.id;
+        if(d.id === "inf" && getApertureNum() >= 11){
+          state.dofMode = "infinity";
+        } else {
+          state.dofMode = "custom";
+        }
+        renderBarrel();
+        updateAll();
+      });
+      distWrap.appendChild(btn);
+
+      const sp = document.createElement("span");
+      sp.textContent = d.id === "inf" ? "∞" : d.id;
+      if(state.distId === d.id) sp.className = "active-tick";
+      ticksWrap.appendChild(sp);
+    });
+
+    const curDist = DISTANCES.find(d => d.id === state.distId) || DISTANCES[DISTANCES.length - 1];
+    const fNum = getApertureNum();
+    let leftPct = 0, widthPct = 100, dofDesc = "";
+    if(state.dofMode === "infinity" || (fNum >= 11 && state.distId === "inf")){
+      leftPct = 0;
+      widthPct = 100;
+      dofDesc = "Od 0 do ∞ (hiperfokalna — wszystko ostre)";
+    } else {
+      const spread = Math.min(96, Math.max(10, Math.round((fNum / 22) * 88 + 8)));
+      leftPct = Math.max(0, Math.round(curDist.pos - spread * 0.42));
+      const rightPct = Math.min(100, Math.round(curDist.pos + spread * 0.65));
+      widthPct = Math.max(10, rightPct - leftPct);
+      if(fNum <= 2.8) dofDesc = "Plytka glebia (kremowy bokeh, fokus " + curDist.label + ")";
+      else if(fNum <= 8) dofDesc = "Srednia glebia (naturalny plan, fokus " + curDist.label + ")";
+      else dofDesc = "Glebokie ostrzenie (" + state.aperture + ", fokus " + curDist.label + ")";
+    }
+    $("dofZoneBar").style.left = leftPct + "%";
+    $("dofZoneBar").style.width = widthPct + "%";
+    $("dofFocusPin").style.left = curDist.pos + "%";
+    $("dofReadout").textContent = dofDesc;
+
+    const focWrap = $("focalRing");
+    focWrap.innerHTML = "";
+    FOCALS.forEach(f => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ring-btn" + (state.focalId === f.id ? " active" : "");
+      btn.textContent = f.id;
+      btn.addEventListener("click", () => {
+        state.focalId = f.id;
+        renderBarrel();
+        updateAll();
+      });
+      focWrap.appendChild(btn);
+    });
+    const curFocal = FOCALS.find(f => f.id === state.focalId) || FOCALS[2];
+    $("focalReadout").textContent = curFocal.label;
+    $("barrelBadge").textContent = curDin.din + " DIN | " + state.aperture + " | " + curFocal.id;
+  }
+
+  function getApertureNum(){
+    return parseFloat(state.aperture.replace("f/","")) || 8;
+  }
+
+  function syncDofModeFromAperture(){
+    const f = getApertureNum();
+    if(f <= 2.8) state.dofMode = "shallow";
+    else if(f <= 8) state.dofMode = "medium";
+    else state.dofMode = "infinity";
+  }
+
+  function renderChipGroup(containerId, list, currentId, onPick){
+    const wrap = $(containerId);
+    wrap.innerHTML = "";
+    list.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (currentId === item.id ? " active" : "");
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => {
+        onPick(item.id);
+        renderAtmosphere();
+        updateAll();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderAtmosphere(){
+    renderChipGroup("timeChips", TIMES, state.timeId, id => { state.timeId = id; });
+    renderChipGroup("lightChips", LIGHTS, state.lightId, id => { state.lightId = id; });
+    renderChipGroup("seasonChips", SEASONS, state.seasonId, id => { state.seasonId = id; });
+    renderChipGroup("weatherChips", WEATHERS, state.weatherId, id => { state.weatherId = id; });
+  }
+
+  function getActiveSubject(){
+    const cat = SUBJECTS[state.category];
+    return cat.items.find(x => x.id === state.subjectId) || cat.items[0];
+  }
+
+  function getActiveArtist(){
+    if(state.artistGroup === "polish"){
+      return POLISH_CLASSICS.find(x => x.id === state.artistId) || POLISH_CLASSICS[0];
+    }
+    return OTHER_STYLES.find(x => x.id === state.artistId) || OTHER_STYLES[0];
+  }
+
+  /* ==================== PROMPT & .BAT BUILDER ==================== */
+  function buildDofPrompt(){
+    const f = getApertureNum();
+    const curDist = DISTANCES.find(d => d.id === state.distId) || DISTANCES[DISTANCES.length - 1];
+    if(state.dofMode === "infinity" || (f >= 11 && state.distId === "inf")){
+      return "aperture " + state.aperture + ", deep depth of field from foreground to infinity, hyperfocal focus, razor-sharp front to back, edge-to-edge optical sharpness, no artificial bokeh";
+    }
+    if(f <= 2.8){
+      return "aperture " + state.aperture + ", shallow depth of field focused at " + curDist.label + ", creamy natural optical bokeh, sharp main subject";
+    }
+    if(f <= 8){
+      return "aperture " + state.aperture + ", balanced natural depth of field focused at " + curDist.label + ", crisp foreground and readable background";
+    }
+    return "aperture " + state.aperture + ", extended deep depth of field focused at " + curDist.label + ", high sharpness across scene planes";
+  }
+
+  function buildPositivePrompt(){
+    const parts = [];
+    const cat = SUBJECTS[state.category];
+    const subj = getActiveSubject();
+    const artist = getActiveArtist();
+    const din = DIN_STOPS[state.dinIndex];
+    const focal = FOCALS.find(f => f.id === state.focalId) || FOCALS[2];
+    const time = TIMES.find(t => t.id === state.timeId);
+    const light = LIGHTS.find(l => l.id === state.lightId);
+    const season = SEASONS.find(s => s.id === state.seasonId);
+    const weather = WEATHERS.find(w => w.id === state.weatherId);
+
+    if(subj) parts.push(subj.en);
+    const customEn = stripDiacritics(state.customEn).trim();
+    if(customEn) parts.push(customEn);
+    if(artist) parts.push(artist.en);
+    if(focal) parts.push(focal.en);
+    parts.push(buildDofPrompt());
+    if(din) parts.push(din.en);
+    if(time) parts.push(time.en);
+    if(light) parts.push(light.en);
+    if(season) parts.push(season.en);
+    if(weather) parts.push(weather.en);
+
+    if(state.antiMutation){
+      if(cat.isHuman){
+        parts.push("natural human anatomy, five fingers per hand, two natural eyes, accurate limb proportions");
+      }
+      if(cat.isAnimal){
+        parts.push("anatomically correct animal body, exact natural number of legs, natural symmetrical eyes");
+      }
+      if(!cat.isHuman && !cat.isAnimal){
+        parts.push("coherent natural geometry, authentic real-world proportions, clean optical detail");
+      }
+    }
+    return parts.join(", ");
+  }
+
+  function buildNegativePrompt(){
+    const parts = [];
+    if(state.antiMutation) parts.push(ANTI_MUTATION_NEG);
+    const extra = stripDiacritics(state.extraNeg).trim();
+    if(extra) parts.push(extra);
+    return parts.join(", ");
+  }
+
+  function buildPresetObject(){
+    return {
+      default_prompt: buildPositivePrompt(),
+      default_prompt_negative: buildNegativePrompt(),
+      default_styles: state.fooocusStyles.slice(),
+      default_performance: state.performance,
+      default_aspect_ratio: state.aspect,
+      default_image_number: Number(state.imageNumber) || 2,
+      default_cfg_scale: Number(state.cfgScale) || 4.0,
+      default_sample_sharpness: Number(state.sharpness) || 2.0
+    };
+  }
+
+  function buildLaunchFlags(presetName){
+    const flags = ['--preset "' + presetName + '"'];
+    if(state.flagBrowser) flags.push("--in-browser");
+    if(state.flagListen) flags.push("--listen");
+    if(state.flagPort){
+      const p = Math.max(1024, Math.min(65535, parseInt(state.portNum, 10) || 7865));
+      flags.push("--port " + p);
+    }
+    if(state.vramFlag) flags.push(state.vramFlag);
+    return flags.join(" ");
+  }
+
+  function buildBatContent(){
+    const presetName = sanitizePresetName(state.batName);
+    const presetJson = JSON.stringify(buildPresetObject(), null, 2);
+    const b64 = utf8ToBase64(presetJson);
+    const flags = buildLaunchFlags(presetName);
+    const customCmd = stripDiacritics(state.customLaunchCmd).trim();
+
+    const lines = [
+      "@echo off",
+      "chcp 65001 >nul",
+      'cd /d "%~dp0"',
+      'set "PRESET_NAME=' + presetName + '"',
+      'if exist "Fooocus\\entry_with_update.py" (',
+      '  set "FOOOCUS_DIR=Fooocus"',
+      ') else if exist "entry_with_update.py" (',
+      '  set "FOOOCUS_DIR=."',
+      ') else (',
+      '  set "FOOOCUS_DIR=Fooocus"',
+      ')',
+      'set "PRESET_DIR=%FOOOCUS_DIR%\\presets"',
+      'if not exist "%PRESET_DIR%" mkdir "%PRESET_DIR%"',
+      'powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=\'' + b64 + '\'; [IO.File]::WriteAllBytes(\'%PRESET_DIR%\\%PRESET_NAME%.json\', [Convert]::FromBase64String($b))"',
+      "if errorlevel 1 (",
+      '  echo [BLAD] Nie udalo sie zapisac presetu: %PRESET_DIR%\\%PRESET_NAME%.json',
+      "  pause",
+      "  exit /b 1",
+      ")",
+      'echo [OK] Zapisano preset Fooocus: %PRESET_DIR%\\%PRESET_NAME%.json',
+      'echo [START] Uruchamiam Fooocus z presetem "%PRESET_NAME%"...'
+    ];
+
+    if(customCmd){
+      lines.push(customCmd + " " + flags);
+    } else {
+      lines.push('if exist ".\\python_embeded\\python.exe" (');
+      lines.push('  .\\python_embeded\\python.exe -s "%FOOOCUS_DIR%\\entry_with_update.py" ' + flags);
+      lines.push(') else if exist "..\\python_embeded\\python.exe" (');
+      lines.push('  ..\\python_embeded\\python.exe -s "%FOOOCUS_DIR%\\entry_with_update.py" ' + flags);
+      lines.push(') else (');
+      lines.push('  python -s "%FOOOCUS_DIR%\\entry_with_update.py" ' + flags);
+      lines.push(')');
+    }
+    lines.push("pause");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  /* ==================== SAFETY BRAKE ==================== */
+  function renderSafetyBrake(){
+    const issues = [];
+    let level = "ok";
+
+    if(state.cfgScale > 7.5){
+      level = "bad";
+      issues.push("CFG Scale (" + state.cfgScale.toFixed(1) + ") jest za wysokie dla Fooocus — powyzej 7.5 przepala twarze i kontrast (zalecane 3.5 - 5.5).");
+    } else if(state.cfgScale > 6.5){
+      if(level === "ok") level = "warn";
+      issues.push("CFG Scale (" + state.cfgScale.toFixed(1) + ") jest dosc wysokie — dla naturalnej fotografii lepiej trzymac 4.0 - 5.5.");
+    }
+
+    if(state.sharpness > 4.5){
+      level = "bad";
+      issues.push("Ostrosc Sharpness (" + state.sharpness.toFixed(1) + ") powyzej 4.5 powoduje sztuczne obwodki (halo) wokol postaci.");
+    } else if(state.sharpness > 3.5){
+      if(level === "ok") level = "warn";
+      issues.push("Ostrosc Sharpness (" + state.sharpness.toFixed(1) + ") jest podwyzszona — przy 2.0 obraz jest najbardziej naturalny.");
+    }
+
+    if(!state.antiMutation){
+      if(level === "ok") level = "warn";
+      issues.push("Hamulec anty-mutacyjny jest wylaczony — zwieksza sie ryzyko dodatkowych palcow lub nog.");
+    }
+
+    if(state.fooocusStyles.length === 0){
+      if(level === "ok") level = "warn";
+      issues.push("Brak wybranych stylow Fooocus (default_styles) — warto zaznaczyc przynajmniej Fooocus V2.");
+    }
+
+    const isPainting = state.artistGroup === "other" && ["chelmonski","gierymski","wyspianski","malczewski","akwarela"].includes(state.artistId);
+    if(isPainting && state.fooocusStyles.includes("Fooocus Photograph")){
+      if(level === "ok") level = "warn";
+      issues.push("Mieszasz styl malarski z Fooocus Photograph — dla czystszego efektu malarskiego odznacz Fooocus Photograph.");
+    }
+
+    const box = $("safetyBrake");
+    box.className = "brake-box brake-" + level;
+    if(level === "ok"){
+      box.innerHTML = '<div class="brake-head"><span>Hamulec bezpieczenstwa: ZIELONY (optymalne parametry)</span><span class="badge b-ok">OK</span></div><div>Ustawienia CFG, ostrosci, stylow oraz blokady mutacji sa w bezpiecznym zakresie dla Fooocusa.</div>';
+    } else {
+      const title = level === "bad" ? "Hamulec bezpieczenstwa: CZERWONY (ryzyko artefaktow)" : "Hamulec bezpieczenstwa: ZOLTY (uwaga)";
+      box.innerHTML =
+        '<div class="brake-head"><span>' + title + '</span>' +
+        '<button type="button" class="btn sm" id="btnFixSafe">Napraw bezpieczne parametry</button></div>' +
+        '<ul>' + issues.map(x => "<li>" + x + "</li>").join("") + '</ul>';
+      $("btnFixSafe").addEventListener("click", () => {
+        state.cfgScale = 4.0;
+        state.sharpness = 2.0;
+        state.antiMutation = true;
+        if(state.fooocusStyles.length === 0) state.fooocusStyles = ["Fooocus V2","Fooocus Enhance","Fooocus Sharp"];
+        if(isPainting) state.fooocusStyles = state.fooocusStyles.filter(s => s !== "Fooocus Photograph");
+        syncInputsFromState();
+        renderFooocusStyles();
+        updateAll();
+        showToast("Przywrocono bezpieczne parametry Fooocus");
+      });
+    }
+  }
+
+  /* ==================== TRANSLATION PL -> EN ==================== */
+  function escapeRe(str){
+    return str.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+  }
+
+  function offlineTranslatePlToEn(text){
+    let s = stripDiacritics(text).toLowerCase().trim();
+    if(!s) return "";
+    PL_PHRASES.forEach(([pl, en]) => {
+      const re = new RegExp("\\b" + escapeRe(pl) + "\\b", "gi");
+      s = s.replace(re, en);
+    });
+    s = s.replace(/\b[a-z]+\b/g, w => PL_WORDS[w] || w);
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  async function translateCustomPl(){
+    const raw = $("customPl").value.trim();
+    state.customPl = raw;
+    if(!raw){
+      state.customEn = "";
+      $("customEn").value = "";
+      $("transBadge").className = "badge b-idle";
+      $("transBadge").textContent = "Brak dopisku";
+      updateAll();
+      return;
+    }
+
+    $("transBadge").className = "badge b-blue";
+    $("transBadge").textContent = "Tlumacze...";
+
+    let translated = "";
+    let mode = "offline";
+
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5500);
+      const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(raw) + "&langpair=pl|en";
+      const resp = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if(resp.ok){
+        const data = await resp.json();
+        const candidate = data && data.responseData && data.responseData.translatedText;
+        if(candidate && !/MYMEMORY WARNING|INVALID/i.test(candidate)){
+          translated = stripDiacritics(candidate).trim();
+          mode = "online";
+        }
+      }
+    } catch(_e){}
+
+    if(!translated){
+      translated = offlineTranslatePlToEn(raw);
+      mode = "offline";
+    }
+
+    state.customEn = translated;
+    $("customEn").value = translated;
+    if(mode === "online"){
+      $("transBadge").className = "badge b-ok";
+      $("transBadge").textContent = "Przetlumaczono online (PL->EN)";
+    } else {
+      $("transBadge").className = "badge b-warn";
+      $("transBadge").textContent = "Przetlumaczono slownikiem offline (PL->EN)";
+    }
+    updateAll();
+  }
+
+  /* ==================== FILE SAVE (showSaveFilePicker + fallback) ==================== */
+  async function saveTextFile(filename, content, mime, extDesc, ext){
+    if(typeof window.showSaveFilePicker === "function"){
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: extDesc, accept: { [mime]: [ext] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(content);
+        await writable.close();
+        showToast("Zapisano plik: " + filename);
+        return true;
+      } catch(err){
+        if(err && err.name === "AbortError"){
+          return false;
+        }
+      }
+    }
+    const blob = new Blob([content], { type: mime + ";charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 250);
+    showToast("Pobrano plik: " + filename);
+    return true;
+  }
+
+  async function copyText(str, btn, label){
+    try {
+      await navigator.clipboard.writeText(str);
+    } catch(_e){
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    if(btn) flashBtn(btn, label || "Skopiowano!");
+    showToast("Skopiowano do schowka");
+  }
+
+  /* ==================== OPTIONAL REFERENCE PHOTO ==================== */
+  function pickClosestAspect(w, h){
+    const ratio = w / h;
+    const options = [
+      { key:"1152*896",  r:1152/896 },
+      { key:"1344*768",  r:1344/768 },
+      { key:"1216*832",  r:1216/832 },
+      { key:"1024*1024", r:1 },
+      { key:"896*1152",  r:896/1152 },
+      { key:"768*1344",  r:768/1344 }
+    ];
+    let best = options[0], minDiff = Infinity;
+    options.forEach(o => {
+      const d = Math.abs(o.r - ratio);
+      if(d < minDiff){ minDiff = d; best = o; }
+    });
+    return best.key;
+  }
+
+  function handleRefImage(file){
+    if(!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const aspect = pickClosestAspect(img.naturalWidth, img.naturalHeight);
+        state.aspect = aspect;
+        $("aspectSel").value = aspect;
+
+        let moodNote = "naturalne swiatlo";
+        try {
+          const c = document.createElement("canvas");
+          c.width = 48; c.height = 48;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, 48, 48);
+          const data = ctx.getImageData(0, 0, 48, 48).data;
+          let rSum = 0, gSum = 0, bSum = 0, n = data.length / 4;
+          for(let i = 0; i < data.length; i += 4){
+            rSum += data[i]; gSum += data[i+1]; bSum += data[i+2];
+          }
+          const avgR = rSum / n, avgG = gSum / n, avgB = bSum / n;
+          const luma = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB;
+          if(luma < 75){
+            state.timeId = "wieczor";
+            moodNote = "ciemniejszy nastroj -> ustawiono wieczor";
+          } else if(avgR - avgB > 18){
+            state.timeId = "zlota";
+            moodNote = "cieple tony -> ustawiono zlota godzine";
+          } else if(avgB - avgR > 14){
+            state.timeId = "blekitna";
+            moodNote = "chlodne tony -> ustawiono blekitna godzine";
+          } else {
+            state.timeId = "poranek";
+            moodNote = "jasny zrownowazony kadr -> ustawiono poranek";
+          }
+          renderAtmosphere();
+        } catch(_e){}
+
+        $("photoPreview").src = ev.target.result;
+        $("photoPreview").classList.remove("hidden");
+        $("btnClearPhoto").classList.remove("hidden");
+        $("photoStatusBadge").className = "badge b-ok";
+        $("photoStatusBadge").textContent = img.naturalWidth + "x" + img.naturalHeight + " -> " + aspect;
+        $("photoMeta").innerHTML = "<b>Rozpoznano lokalnie:</b> " + img.naturalWidth + "x" + img.naturalHeight + " px. Automatycznie dobrano format Fooocus <b>" + aspect + "</b> (" + moodNote + ").";
+        updateAll();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ==================== SYNC & UPDATE ==================== */
+  function syncInputsFromState(){
+    $("antiMutationChk").checked = state.antiMutation;
+    $("aspectSel").value = state.aspect;
+    $("perfSel").value = state.performance;
+    $("imgNumSel").value = String(state.imageNumber);
+    $("cfgRange").value = String(state.cfgScale);
+    $("cfgVal").textContent = state.cfgScale.toFixed(1);
+    $("sharpRange").value = String(state.sharpness);
+    $("sharpVal").textContent = state.sharpness.toFixed(1);
+    $("extraNeg").value = state.extraNeg;
+    $("batNameInput").value = state.batName;
+    $("vramSel").value = state.vramFlag;
+    $("flagBrowser").checked = state.flagBrowser;
+    $("flagListen").checked = state.flagListen;
+    $("flagPort").checked = state.flagPort;
+    $("portInput").value = String(state.portNum);
+    $("customLaunchCmd").value = state.customLaunchCmd;
+    $("customPl").value = state.customPl;
+    $("customEn").value = state.customEn;
+  }
+
+  function updateAll(){
+    const pos = buildPositivePrompt();
+    const neg = buildNegativePrompt();
+    const bat = buildBatContent();
+    const presetName = sanitizePresetName(state.batName);
+    const batFilename = presetName + ".bat";
+
+    $("outPrompt").textContent = pos;
+    $("promptCharCount").textContent = pos.length + " znakow";
+    $("outNegative").textContent = neg || "(pusty)";
+    $("negCharCount").textContent = neg.length + " znakow";
+    $("outBat").textContent = bat;
+    $("batSizeInfo").textContent = bat.length + " B";
+    $("previewBatName").textContent = batFilename;
+    $("btnBatFileLabel").textContent = batFilename;
+    $("instBatName").textContent = batFilename;
+    $("instJsonPath").textContent = "Fooocus\\presets\\" + presetName + ".json";
+
+    $("guardRow").className = "toggle-row " + (state.antiMutation ? "guard-on" : "guard-off");
+    $("guardBadge").className = "badge " + (state.antiMutation ? "b-ok" : "b-warn");
+    $("guardBadge").textContent = state.antiMutation ? "Ochrona wlaczona" : "Ochrona wylaczona";
+
+    renderSafetyBrake();
+  }
+
+  /* ==================== EVENTS ==================== */
+  document.querySelectorAll("[data-dof-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = btn.getAttribute("data-dof-preset");
+      if(p === "shallow"){
+        state.aperture = "f/2";
+        state.distId = "1.2m";
+        state.dofMode = "shallow";
+      } else if(p === "medium"){
+        state.aperture = "f/5.6";
+        state.distId = "2m";
+        state.dofMode = "medium";
+      } else if(p === "infinity"){
+        state.aperture = "f/16";
+        state.distId = "inf";
+        state.dofMode = "infinity";
+      }
+      renderBarrel();
+      updateAll();
+    });
+  });
+
+  $("refPhotoInput").addEventListener("change", e => {
+    if(e.target.files && e.target.files[0]) handleRefImage(e.target.files[0]);
+  });
+
+  const pDrop = $("photoDrop");
+  pDrop.addEventListener("dragover", e => { e.preventDefault(); pDrop.classList.add("over"); });
+  pDrop.addEventListener("dragleave", () => pDrop.classList.remove("over"));
+  pDrop.addEventListener("drop", e => {
+    e.preventDefault();
+    pDrop.classList.remove("over");
+    if(e.dataTransfer.files && e.dataTransfer.files[0]) handleRefImage(e.dataTransfer.files[0]);
+  });
+  document.addEventListener("paste", e => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if(!items) return;
+    for(let i = 0; i < items.length; i++){
+      if(items[i].type.startsWith("image/")){
+        handleRefImage(items[i].getAsFile());
+        break;
+      }
+    }
+  });
+  $("btnClearPhoto").addEventListener("click", () => {
+    $("refPhotoInput").value = "";
+    $("photoPreview").classList.add("hidden");
+    $("btnClearPhoto").classList.add("hidden");
+    $("photoStatusBadge").className = "badge b-idle";
+    $("photoStatusBadge").textContent = "Brak zdjecia";
+    $("photoMeta").innerHTML = "<b>Wrzuc zdjecie lub wklej (Ctrl+V)</b> — plik zostaje w 100% na Twoim dysku. Studio samo rozpozna proporcje kadru oraz nastroj swiatla i zaproponuje format dla Fooocusa.";
+  });
+
+  $("btnTranslate").addEventListener("click", translateCustomPl);
+  $("customPl").addEventListener("input", () => {
+    state.customPl = $("customPl").value;
+    if($("autoTranslateChk").checked){
+      clearTimeout(autoTransTimer);
+      autoTransTimer = setTimeout(translateCustomPl, 800);
+    }
+  });
+  $("customEn").addEventListener("input", () => {
+    state.customEn = $("customEn").value;
+    updateAll();
+  });
+
+  $("antiMutationChk").addEventListener("change", e => { state.antiMutation = e.target.checked; updateAll(); });
+  $("aspectSel").addEventListener("change", e => { state.aspect = e.target.value; updateAll(); });
+  $("perfSel").addEventListener("change", e => { state.performance = e.target.value; updateAll(); });
+  $("imgNumSel").addEventListener("change", e => { state.imageNumber = parseInt(e.target.value, 10) || 2; updateAll(); });
+  $("cfgRange").addEventListener("input", e => {
+    state.cfgScale = parseFloat(e.target.value);
+    $("cfgVal").textContent = state.cfgScale.toFixed(1);
+    updateAll();
+  });
+  $("sharpRange").addEventListener("input", e => {
+    state.sharpness = parseFloat(e.target.value);
+    $("sharpVal").textContent = state.sharpness.toFixed(1);
+    updateAll();
+  });
+  $("extraNeg").addEventListener("input", e => { state.extraNeg = e.target.value; updateAll(); });
+  $("batNameInput").addEventListener("input", e => { state.batName = e.target.value; updateAll(); });
+  $("vramSel").addEventListener("change", e => { state.vramFlag = e.target.value; updateAll(); });
+  $("flagBrowser").addEventListener("change", e => { state.flagBrowser = e.target.checked; updateAll(); });
+  $("flagListen").addEventListener("change", e => { state.flagListen = e.target.checked; updateAll(); });
+  $("flagPort").addEventListener("change", e => { state.flagPort = e.target.checked; updateAll(); });
+  $("portInput").addEventListener("input", e => { state.portNum = parseInt(e.target.value, 10) || 7865; updateAll(); });
+  $("customLaunchCmd").addEventListener("input", e => { state.customLaunchCmd = e.target.value; updateAll(); });
+
+  $("btnSaveBat").addEventListener("click", () => {
+    const name = sanitizePresetName(state.batName) + ".bat";
+    saveTextFile(name, buildBatContent(), "text/plain", "Windows Batch (.bat)", ".bat");
+  });
+  $("btnSaveJson").addEventListener("click", () => {
+    const name = sanitizePresetName(state.batName) + ".json";
+    const json = JSON.stringify(buildPresetObject(), null, 2);
+    saveTextFile(name, json, "application/json", "Fooocus Preset (.json)", ".json");
+  });
+  $("btnCopyBat").addEventListener("click", () => copyText(buildBatContent(), $("btnCopyBat"), "Skopiowano .bat!"));
+  $("btnCopyPrompt").addEventListener("click", () => copyText(buildPositivePrompt(), $("btnCopyPrompt"), "Skopiowano Prompt!"));
+  $("btnCopyNeg").addEventListener("click", () => copyText(buildNegativePrompt(), $("btnCopyNeg"), "Skopiowano Negative!"));
+
+  $("btnResetAll").addEventListener("click", () => {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    syncInputsFromState();
+    renderSubjectTabs();
+    renderSubjectGrid();
+    renderArtists();
+    renderFooocusStyles();
+    renderBarrel();
+    renderAtmosphere();
+    $("transBadge").className = "badge b-idle";
+    $("transBadge").textContent = "Gotowy do tlumaczenia";
+    updateAll();
+    showToast("Przywrocono ustawienia domyslne");
+  });
+
+  /* ==================== INIT ==================== */
+  syncInputsFromState();
+  renderSubjectTabs();
+  renderSubjectGrid();
+  renderArtists();
+  renderFooocusStyles();
+  renderBarrel();
+  renderAtmosphere();
+  updateAll();
+})();
+</script>
+</body>
+</html>
